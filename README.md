@@ -1,0 +1,71 @@
+# E-Commerce Test Automation Framework
+
+A hybrid **UI + API** test automation framework for an e-commerce application
+([automationexercise.com](https://automationexercise.com)), built with **Java 17, Selenium 4, TestNG and REST Assured**.
+
+> 🚧 Under active development. See the [roadmap](#roadmap) for progress.
+
+## Tech stack
+
+| Area | Tool |
+|---|---|
+| Language / build | Java 17, Maven |
+| UI automation | Selenium 4 (Selenium Manager for drivers) |
+| Test runner | TestNG |
+| API automation | REST Assured *(planned)* |
+| Logging | Log4j2 |
+| Reporting | Allure *(planned)* |
+| Parallel / cross-browser | Selenium Grid on Docker *(planned)* |
+| CI | GitHub Actions *(planned)* |
+
+## Project structure
+
+```
+src
+├── main/java/com/pabaka/framework
+│   ├── config/    ConfigReader – env-based config with -D overrides
+│   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
+│   └── pages/     Page Objects (BasePage with explicit-wait helpers)
+└── test
+    ├── java/com/pabaka/tests
+    │   ├── base/  BaseTest – browser setup / teardown
+    │   └── ui/    UI test classes
+    └── resources
+        ├── config/qa.properties
+        ├── testng.xml   full regression suite
+        ├── smoke.xml    smoke suite
+        └── log4j2.xml
+```
+
+## Design principles
+
+- **Page Object Model**: locators and actions live in page classes, assertions live in tests.
+- **Thread-safe drivers**: `ThreadLocal<WebDriver>` makes the suite ready for parallel runs.
+- **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
+- **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
+
+## Running the tests
+
+Prerequisites: JDK 17+, Maven 3.9+, and Chrome, Firefox or Edge installed.
+
+```bash
+# Full suite
+mvn clean test
+
+# Smoke suite only
+mvn clean test -Dsuite=smoke
+
+# Different browser, headless
+mvn clean test -Dbrowser=firefox -Dheadless=true
+```
+
+## Roadmap
+
+- [x] Project setup, config reader, driver factory, base classes
+- [ ] Page objects + UI tests: signup, login, search
+- [ ] Cart and checkout flows, data-driven tests
+- [ ] API tests with REST Assured
+- [ ] Hybrid API + UI tests, retry analyzer
+- [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
+- [ ] Allure reporting with failure screenshots
+- [ ] GitHub Actions CI (on push + nightly)
