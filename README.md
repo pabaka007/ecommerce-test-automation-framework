@@ -25,7 +25,9 @@ src
 ├── main/java/com/pabaka/framework
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
-│   └── pages/     Page Objects (BasePage with explicit-wait helpers)
+│   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
+│   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
+│   └── utils/     WaitUtils (explicit waits), ScreenshotUtil
 └── test
     ├── java/com/pabaka/tests
     │   ├── base/  BaseTest – browser setup / teardown
@@ -42,6 +44,8 @@ src
 - **Page Object Model**: locators and actions live in page classes, assertions live in tests.
 - **Thread-safe drivers**: `ThreadLocal<WebDriver>` makes the suite ready for parallel runs.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
+- **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
+  before `@AfterMethod` closes the browser, and links it in the TestNG report.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -62,6 +66,7 @@ mvn clean test -Dbrowser=firefox -Dheadless=true
 ## Roadmap
 
 - [x] Project setup, config reader, driver factory, base classes
+- [x] WaitUtils, ScreenshotUtil and TestNG listener (screenshot on failure)
 - [ ] Page objects + UI tests: signup, login, search
 - [ ] Cart and checkout flows, data-driven tests
 - [ ] API tests with REST Assured

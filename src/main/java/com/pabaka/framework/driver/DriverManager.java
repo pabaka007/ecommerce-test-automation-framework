@@ -21,6 +21,13 @@ public final class DriverManager {
         return driver;
     }
 
+    /**
+     * True when the current thread has a browser, e.g. false inside API-only tests.
+     */
+    public static boolean hasDriver() {
+        return DRIVER.get() != null;
+    }
+
     public static void setDriver(WebDriver driver) {
         DRIVER.set(driver);
     }

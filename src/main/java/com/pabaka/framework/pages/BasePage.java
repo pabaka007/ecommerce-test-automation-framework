@@ -1,36 +1,31 @@
 package com.pabaka.framework.pages;
 
-import com.pabaka.framework.config.ConfigReader;
 import com.pabaka.framework.driver.DriverManager;
+import com.pabaka.framework.utils.WaitUtils;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-
-import java.time.Duration;
 
 /**
  * Common actions for all page objects. Every interaction waits explicitly
- * for the element's state instead of using Thread.sleep or implicit waits.
+ * (through {@link WaitUtils}) for the element's state instead of using
+ * Thread.sleep or implicit waits.
  */
 public abstract class BasePage {
 
     protected final WebDriver driver;
-    protected final WebDriverWait wait;
 
     protected BasePage() {
         this.driver = DriverManager.getDriver();
-        this.wait = new WebDriverWait(driver,
-                Duration.ofSeconds(ConfigReader.getInt("explicit.wait.seconds")));
     }
 
     protected WebElement waitForVisible(By locator) {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        return WaitUtils.waitForVisible(locator);
     }
 
     protected void click(By locator) {
-        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
+        WaitUtils.waitForClickable(locator).click();
     }
 
     protected void type(By locator, String text) {
@@ -46,7 +41,7 @@ public abstract class BasePage {
     protected boolean isDisplayed(By locator) {
         try {
             return waitForVisible(locator).isDisplayed();
-        } catch (org.openqa.selenium.TimeoutException e) {
+        } catch (TimeoutException e) {
             return false;
         }
     }

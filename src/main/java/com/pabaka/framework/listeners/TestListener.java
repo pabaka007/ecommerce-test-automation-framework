@@ -1,0 +1,91 @@
+package com.pabaka.framework.listeners;
+
+import com.pabaka.framework.utils.ScreenshotUtil;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.testng.IInvokedMethod;
+import org.testng.IInvokedMethodListener;
+import org.testng.ITestContext;
+import org.testng.ITestListener;
+import org.testng.ITestResult;
+import org.testng.Reporter;
+import org.testng.SkipException;
+
+/**
+ * Logs the test lifecycle and takes a screenshot whenever a test fails.
+ * <p>
+ * The screenshot is taken in {@link #afterInvocation}, which TestNG calls right after the
+ * test method and <b>before</b> any {@code @AfterMethod}. That matters because
+ * {@code BaseTest.tearDown()} quits the browser in {@code @AfterMethod}; capturing in
+ * {@code onTestFailure} instead could run after the driver is already gone.
+ * <p>
+ * Registered in the suite XML files under {@code <listeners>}.
+ */
+public class TestListener implements ITestListener, IInvokedMethodListener {
+
+    private static final Logger LOG = LogManager.getLogger(TestListener.class);
+
+    @Override
+    public void afterInvocation(IInvokedMethod method, ITestResult result) {
+        if (method.isTestMethod() && isFailure(result)) {
+            String name = result.getTestClass().getRealClass().getSimpleName() + "_" + result.getName();
+            ScreenshotUtil.capture(name).ifPresent(path -> {
+                result.setAttribute("screenshot", path.toAbsolutePath().toString());
+                Reporter.log("Screenshot: <a href='" + path.toUri() + "'>" + path.getFileName() + "</a>");
+            });
+        }
+    }
+
+    private static boolean isFailure(ITestResult result) {
+        Throwable error = result.getThrowable();
+        return result.getStatus() == ITestResult.FAILURE
+                || (error != null && !(error instanceof SkipException) && result.getStatus() != ITestResult.SUCCESS);
+    }
+
+    @Override
+    public void onStart(ITestContext context) {
+        LOG.info("===== Starting <test> '{}' =====", context.getName());
+    }
+
+    @Override
+    public void onTestStart(ITestResult result) {
+        LOG.info("START  {}", fullName(result));
+    }
+
+    @Override
+    public void onTestSuccess(ITestResult result) {
+        LOG.info("PASS   {} ({} ms)", fullName(result), duration(result));
+    }
+
+    @Override
+    public void onTestFailure(ITestResult result) {
+        LOG.error("FAIL   {} ({} ms): {}", fullName(result), duration(result), result.getThrowable());
+        Object screenshot = result.getAttribute("screenshot");
+        if (screenshot != null) {
+            LOG.error("       screenshot: {}", screenshot);
+        }
+    }
+
+    @Override
+    public void onTestSkipped(ITestResult result) {
+        LOG.warn("SKIP   {}: {}", fullName(result),
+                result.getThrowable() != null ? result.getThrowable().getMessage() : "no reason given");
+    }
+
+    @Override
+    public void onFinish(ITestContext context) {
+        LOG.info("===== Finished <test> '{}': {} passed, {} failed, {} skipped =====",
+                context.getName(),
+                context.getPassedTests().size(),
+                context.getFailedTests().size(),
+                context.getSkippedTests().size());
+    }
+
+    private static String fullName(ITestResult result) {
+        return result.getTestClass().getRealClass().getSimpleName() + "." + result.getName();
+    }
+
+    private static long duration(ITestResult result) {
+        return result.getEndMillis() - result.getStartMillis();
+    }
+}
