@@ -61,13 +61,19 @@ mvn clean test -Dsuite=smoke
 
 # Different browser, headless
 mvn clean test -Dbrowser=firefox -Dheadless=true
+
+# Include the positive login test (skipped when credentials are not supplied)
+mvn clean test -Dtest.user.email=you@example.com -Dtest.user.password=secret
 ```
+
+Credentials are never committed; tests that need them read optional keys and are skipped when the keys are absent.
 
 ## Roadmap
 
 - [x] Project setup, config reader, driver factory, base classes
 - [x] WaitUtils, ScreenshotUtil and TestNG listener (screenshot on failure)
-- [ ] Page objects + UI tests: signup, login, search
+- [x] LoginPage + login UI tests (form display, invalid credentials, browser validation, login/logout)
+- [ ] Page objects + UI tests: signup, search
 - [ ] Cart and checkout flows, data-driven tests
 - [ ] API tests with REST Assured
 - [ ] Hybrid API + UI tests, retry analyzer

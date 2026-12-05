@@ -8,13 +8,16 @@ public class HomePage extends BasePage {
     private final By signupLoginLink = By.cssSelector("a[href='/login']");
     private final By productsLink = By.cssSelector("a[href='/products']");
     private final By cartLink = By.cssSelector("ul.navbar-nav a[href='/view_cart']");
+    private final By logoutLink = By.cssSelector("a[href='/logout']");
+    private final By loggedInAsUsername = By.xpath("//a[contains(normalize-space(), 'Logged in as')]/b");
 
     public boolean isLoaded() {
         return isDisplayed(logo);
     }
 
-    public void goToSignupLogin() {
+    public LoginPage goToSignupLogin() {
         click(signupLoginLink);
+        return new LoginPage().waitUntilLoaded();
     }
 
     public void goToProducts() {
@@ -23,5 +26,26 @@ public class HomePage extends BasePage {
 
     public void goToCart() {
         click(cartLink);
+    }
+
+    /**
+     * Blocks until the "Logged in as &lt;name&gt;" header entry is visible.
+     */
+    public HomePage waitUntilLoggedIn() {
+        waitForVisible(loggedInAsUsername);
+        return this;
+    }
+
+    public boolean isUserLoggedIn() {
+        return isDisplayed(loggedInAsUsername);
+    }
+
+    public String getLoggedInUsername() {
+        return getText(loggedInAsUsername);
+    }
+
+    public LoginPage logout() {
+        click(logoutLink);
+        return new LoginPage().waitUntilLoaded();
     }
 }

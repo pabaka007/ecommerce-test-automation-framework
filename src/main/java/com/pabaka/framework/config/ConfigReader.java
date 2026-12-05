@@ -2,6 +2,7 @@ package com.pabaka.framework.config;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Optional;
 import java.util.Properties;
 
 /**
@@ -39,6 +40,15 @@ public final class ConfigReader {
             throw new IllegalArgumentException("Missing config key: " + key);
         }
         return value.trim();
+    }
+
+    /**
+     * For keys that are legitimately absent in some runs, such as secrets that are only
+     * passed in CI (-Dtest.user.password=...). Blank values are treated as absent.
+     */
+    public static Optional<String> getOptional(String key) {
+        String value = System.getProperty(key, PROPERTIES.getProperty(key));
+        return Optional.ofNullable(value).map(String::trim).filter(v -> !v.isEmpty());
     }
 
     public static int getInt(String key) {
