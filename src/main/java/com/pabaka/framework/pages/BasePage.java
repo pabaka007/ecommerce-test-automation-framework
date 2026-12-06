@@ -6,6 +6,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.Select;
 
 /**
  * Common actions for all page objects. Every interaction waits explicitly
@@ -43,6 +44,38 @@ public abstract class BasePage {
             return waitForVisible(locator).isDisplayed();
         } catch (TimeoutException e) {
             return false;
+        }
+    }
+
+    /**
+     * Current value of an input. Reads the live DOM property, so it reflects what was typed
+     * or pre-filled by the server, not just the HTML attribute.
+     */
+    protected String getValue(By locator) {
+        return waitForVisible(locator).getDomProperty("value");
+    }
+
+    protected void selectByVisibleText(By locator, String text) {
+        new Select(waitForVisible(locator)).selectByVisibleText(text);
+    }
+
+    protected void selectByValue(By locator, String value) {
+        new Select(waitForVisible(locator)).selectByValue(value);
+    }
+
+    /**
+     * Puts a checkbox or radio button into the requested state, clicking only if needed
+     * (so calling it twice never toggles the box back).
+     * <p>
+     * The site styles these inputs with a JS plugin that hides the native element, so
+     * Selenium may not treat the input itself as clickable. The input is used to read the
+     * state, and its associated {@code <label for=...>} is clicked to change it, which is
+     * exactly what a real user does.
+     */
+    protected void setChecked(By inputLocator, boolean checked) {
+        WebElement input = WaitUtils.waitForPresence(inputLocator);
+        if (input.isSelected() != checked) {
+            click(By.cssSelector("label[for='" + input.getDomAttribute("id") + "']"));
         }
     }
 

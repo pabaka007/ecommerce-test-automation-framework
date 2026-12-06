@@ -9,6 +9,7 @@ public class HomePage extends BasePage {
     private final By productsLink = By.cssSelector("a[href='/products']");
     private final By cartLink = By.cssSelector("ul.navbar-nav a[href='/view_cart']");
     private final By logoutLink = By.cssSelector("a[href='/logout']");
+    private final By deleteAccountLink = By.cssSelector("a[href='/delete_account']");
     private final By loggedInAsUsername = By.xpath("//a[contains(normalize-space(), 'Logged in as')]/b");
 
     public boolean isLoaded() {
@@ -42,6 +43,14 @@ public class HomePage extends BasePage {
 
     public String getLoggedInUsername() {
         return getText(loggedInAsUsername);
+    }
+
+    /**
+     * Deletes the logged-in user's account (available in the header only while logged in).
+     */
+    public AccountConfirmationPage deleteAccount() {
+        click(deleteAccountLink);
+        return new AccountConfirmationPage().waitUntilLoaded();
     }
 
     public LoginPage logout() {

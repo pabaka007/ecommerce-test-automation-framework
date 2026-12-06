@@ -45,6 +45,14 @@ public final class WaitUtils {
         return newWait(timeout).until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
+    /**
+     * Waits until the element is in the DOM, whether or not it is visible
+     * (e.g. a natively hidden, custom-styled checkbox).
+     */
+    public static WebElement waitForPresence(By locator) {
+        return newWait(defaultTimeout()).until(ExpectedConditions.presenceOfElementLocated(locator));
+    }
+
     public static List<WebElement> waitForAllVisible(By locator) {
         return newWait(defaultTimeout()).until(ExpectedConditions.visibilityOfAllElementsLocatedBy(locator));
     }

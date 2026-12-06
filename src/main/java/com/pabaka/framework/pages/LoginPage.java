@@ -74,14 +74,22 @@ public class LoginPage extends BasePage {
     }
 
     /**
-     * Fills the first step of registration. The next page (account information)
-     * is handled by its own page object.
+     * Submits the first step of registration. Use when the outcome is not known in advance
+     * (e.g. an already-registered email); otherwise prefer {@link #signupAs(String, String)}.
      */
     public LoginPage startSignup(String name, String email) {
         type(signupNameInput, name);
         type(signupEmailInput, email);
         click(signupButton);
         return this;
+    }
+
+    /**
+     * Submits name + email for a new user and waits for the account information form.
+     */
+    public SignupPage signupAs(String name, String email) {
+        startSignup(name, email);
+        return new SignupPage().waitUntilLoaded();
     }
 
     public String getSignupErrorMessage() {
