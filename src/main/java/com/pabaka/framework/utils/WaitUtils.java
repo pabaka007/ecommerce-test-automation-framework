@@ -73,6 +73,15 @@ public final class WaitUtils {
         return newWait(defaultTimeout()).until(ExpectedConditions.textToBePresentInElementLocated(locator, text));
     }
 
+    /**
+     * Waits until a previously found element is detached from the DOM, i.e. the page
+     * (or that part of it) has been reloaded. Useful after a form submit that lands on
+     * a page looking similar to the current one.
+     */
+    public static boolean waitForStaleness(WebElement element) {
+        return newWait(defaultTimeout()).until(ExpectedConditions.stalenessOf(element));
+    }
+
     public static boolean waitForUrlContains(String fragment) {
         return newWait(defaultTimeout()).until(ExpectedConditions.urlContains(fragment));
     }
