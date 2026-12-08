@@ -3,6 +3,7 @@ package com.pabaka.framework.pages;
 import com.pabaka.framework.models.ProductSummary;
 import com.pabaka.framework.utils.WaitUtils;
 import org.openqa.selenium.By;
+import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.WebElement;
 
 import java.util.List;
@@ -26,10 +27,13 @@ public class ProductsPage extends BasePage {
     private final By searchInput = By.id("search_product");
     private final By searchButton = By.id("submit_search");
     private final By productCards = By.cssSelector("div.features_items div.productinfo");
+    private final By productWrappers = By.cssSelector("div.features_items div.product-image-wrapper");
 
     // Relative to a single card
     private final By cardName = By.tagName("p");
     private final By cardPrice = By.tagName("h2");
+    private final By wrapperCardName = By.cssSelector("div.productinfo p");
+    private final By wrapperViewProductLink = By.cssSelector("div.choose a[href*='/product_details/']");
 
     /**
      * Waits until the browser is on /products and the product section is rendered.
@@ -86,6 +90,26 @@ public class ProductsPage extends BasePage {
 
     public int getProductCount() {
         return driver.findElements(productCards).size();
+    }
+
+    /**
+     * Opens the details page of the listed product with exactly this name.
+     * <p>
+     * The card's "View Product" link is resolved to its href first and then clicked through a
+     * unique locator, so the click goes through the normal explicit-wait path in
+     * {@link BasePage#click(By)} instead of acting on a card element that may have gone stale.
+     *
+     * @throws NoSuchElementException if no listed product has that name
+     */
+    public ProductDetailsPage viewProduct(String productName) {
+        String href = driver.findElements(productWrappers).stream()
+                .filter(wrapper -> wrapper.findElement(wrapperCardName).getText().trim().equals(productName))
+                .findFirst()
+                .map(wrapper -> wrapper.findElement(wrapperViewProductLink).getDomAttribute("href"))
+                .orElseThrow(() -> new NoSuchElementException(
+                        "No product named '" + productName + "' on the page. Listed: " + getProductNames()));
+        click(By.cssSelector("div.features_items a[href='" + href + "']"));
+        return new ProductDetailsPage().waitUntilLoaded();
     }
 
     private ProductSummary toProductSummary(WebElement card) {

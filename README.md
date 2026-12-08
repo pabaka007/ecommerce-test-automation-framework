@@ -26,7 +26,7 @@ src
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
-│   ├── models/    Test-data models (UserAccount, ProductSummary records)
+│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data)
 └── test
@@ -51,6 +51,8 @@ src
   and deletes it afterwards, so tests can run in any order (or in parallel) and leave no data behind.
 - **Rule-based assertions**: search tests assert properties ("every result contains the term") instead of
   hard-coded product lists, so they survive catalogue changes but still catch wrong results.
+- **Consistency + golden records**: product details tests check that the details page agrees with the
+  listing card that was clicked (no hard-coded data), plus a small set of well-known products field by field.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -80,6 +82,7 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] LoginPage + login UI tests (form display, invalid credentials, browser validation, login/logout)
 - [x] SignupPage + register user UI tests (full registration, account deletion, duplicate email)
 - [x] ProductsPage + product search UI tests (catalogue listing, data-driven search, case-insensitivity, no results)
+- [x] ProductDetailsPage + product details UI tests (listing/details consistency, golden-record data, quantity, product review)
 - [ ] Cart and checkout flows, data-driven tests
 - [ ] API tests with REST Assured
 - [ ] Hybrid API + UI tests, retry analyzer
