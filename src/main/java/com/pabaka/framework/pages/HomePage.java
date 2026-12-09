@@ -26,8 +26,9 @@ public class HomePage extends BasePage {
         return new ProductsPage().waitUntilLoaded();
     }
 
-    public void goToCart() {
+    public CartPage goToCart() {
         click(cartLink);
+        return new CartPage().waitUntilLoaded();
     }
 
     /**

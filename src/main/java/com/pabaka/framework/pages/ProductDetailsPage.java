@@ -22,6 +22,7 @@ public class ProductDetailsPage extends BasePage {
     private final By productName = By.cssSelector("div.product-information h2");
     private final By productPrice = By.cssSelector("div.product-information > span > span");
     private final By quantityInput = By.id("quantity");
+    private final By addToCartButton = By.cssSelector("div.product-information button.cart");
 
     // "Write Your Review" form
     private final By writeReviewTab = By.cssSelector("a[href='#reviews']");
@@ -98,6 +99,15 @@ public class ProductDetailsPage extends BasePage {
         }
         type(quantityInput, String.valueOf(quantity));
         return this;
+    }
+
+    /**
+     * Adds the product to the cart with the quantity currently in the quantity box
+     * (call {@link #setQuantity(int)} first to change it) and waits for the "Added!" pop-up.
+     */
+    public AddedToCartModal addToCart() {
+        click(addToCartButton);
+        return new AddedToCartModal().waitUntilDisplayed();
     }
 
     public boolean isWriteReviewSectionDisplayed() {

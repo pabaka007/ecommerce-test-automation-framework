@@ -26,9 +26,9 @@ src
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
-│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails records)
+│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
-│   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data)
+│   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils
 └── test
     ├── java/com/pabaka/tests
     │   ├── base/  BaseTest – browser setup / teardown
@@ -53,6 +53,10 @@ src
   hard-coded product lists, so they survive catalogue changes but still catch wrong results.
 - **Consistency + golden records**: product details tests check that the details page agrees with the
   listing card that was clicked (no hard-coded data), plus a small set of well-known products field by field.
+- **Components as page objects**: the "Added!" cart pop-up is its own `AddedToCartModal` class shared by the
+  products and product details pages; waiting for it doubles as confirmation that the AJAX add-to-cart succeeded.
+- **Arithmetic, not snapshots**: cart tests parse displayed prices (`PriceUtils`) and check line total = unit price × quantity,
+  with expected prices taken from the listing card that was clicked.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -83,7 +87,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] SignupPage + register user UI tests (full registration, account deletion, duplicate email)
 - [x] ProductsPage + product search UI tests (catalogue listing, data-driven search, case-insensitivity, no results)
 - [x] ProductDetailsPage + product details UI tests (listing/details consistency, golden-record data, quantity, product review)
-- [ ] Cart and checkout flows, data-driven tests
+- [x] CartPage + cart UI tests (empty cart, add from listing/details, quantity, duplicate add, remove items)
+- [ ] Checkout flow, data-driven tests from JSON test data
 - [ ] API tests with REST Assured
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid

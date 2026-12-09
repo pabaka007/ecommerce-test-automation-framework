@@ -34,6 +34,7 @@ public class ProductsPage extends BasePage {
     private final By cardPrice = By.tagName("h2");
     private final By wrapperCardName = By.cssSelector("div.productinfo p");
     private final By wrapperViewProductLink = By.cssSelector("div.choose a[href*='/product_details/']");
+    private final By wrapperAddToCartLink = By.cssSelector("div.productinfo a.add-to-cart");
 
     /**
      * Waits until the browser is on /products and the product section is rendered.
@@ -102,14 +103,36 @@ public class ProductsPage extends BasePage {
      * @throws NoSuchElementException if no listed product has that name
      */
     public ProductDetailsPage viewProduct(String productName) {
-        String href = driver.findElements(productWrappers).stream()
-                .filter(wrapper -> wrapper.findElement(wrapperCardName).getText().trim().equals(productName))
-                .findFirst()
-                .map(wrapper -> wrapper.findElement(wrapperViewProductLink).getDomAttribute("href"))
-                .orElseThrow(() -> new NoSuchElementException(
-                        "No product named '" + productName + "' on the page. Listed: " + getProductNames()));
+        String href = findWrapper(productName)
+                .findElement(wrapperViewProductLink)
+                .getDomAttribute("href");
         click(By.cssSelector("div.features_items a[href='" + href + "']"));
         return new ProductDetailsPage().waitUntilLoaded();
+    }
+
+    /**
+     * Adds the listed product with exactly this name to the cart and waits for the "Added!" pop-up.
+     * <p>
+     * Every card has two "Add to cart" links: one always visible and one in a hover overlay.
+     * The visible one is used, resolved to its product id first so the click goes through a
+     * unique locator (same approach as {@link #viewProduct(String)}).
+     *
+     * @throws NoSuchElementException if no listed product has that name
+     */
+    public AddedToCartModal addToCart(String productName) {
+        String productId = findWrapper(productName)
+                .findElement(wrapperAddToCartLink)
+                .getDomAttribute("data-product-id");
+        click(By.cssSelector("div.features_items div.productinfo a.add-to-cart[data-product-id='" + productId + "']"));
+        return new AddedToCartModal().waitUntilDisplayed();
+    }
+
+    private WebElement findWrapper(String productName) {
+        return driver.findElements(productWrappers).stream()
+                .filter(wrapper -> wrapper.findElement(wrapperCardName).getText().trim().equals(productName))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException(
+                        "No product named '" + productName + "' on the page. Listed: " + getProductNames()));
     }
 
     private ProductSummary toProductSummary(WebElement card) {
