@@ -26,7 +26,7 @@ src
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
-│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem records)
+│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils
 └── test
@@ -57,6 +57,11 @@ src
   products and product details pages; waiting for it doubles as confirmation that the AJAX add-to-cart succeeded.
 - **Arithmetic, not snapshots**: cart tests parse displayed prices (`PriceUtils`) and check line total = unit price × quantity,
   with expected prices taken from the listing card that was clicked.
+- **End-to-end with self-cleaning users**: checkout tests register a fresh user, and an `@AfterMethod` deletes it
+  whether the test passed or failed (held in a `ThreadLocal`, so it stays correct under `parallel="methods"`).
+  The order review is checked against the cart the user actually built, and the total against the sum of line totals.
+- **Safe test data**: payments use the standard 4111… test card with an always-future expiry, and `PaymentCard`
+  masks the number in `toString()` so it never appears in full in logs or reports.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -88,7 +93,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] ProductsPage + product search UI tests (catalogue listing, data-driven search, case-insensitivity, no results)
 - [x] ProductDetailsPage + product details UI tests (listing/details consistency, golden-record data, quantity, product review)
 - [x] CartPage + cart UI tests (empty cart, add from listing/details, quantity, duplicate add, remove items)
-- [ ] Checkout flow, data-driven tests from JSON test data
+- [x] Checkout flow (guest login prompt, address details, order review vs cart, payment, order confirmation)
+- [ ] Data-driven tests from JSON test data
 - [ ] API tests with REST Assured
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid

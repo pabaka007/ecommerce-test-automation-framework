@@ -27,11 +27,7 @@ public class CartPage extends BasePage {
     private final By emptyCartMessage = By.id("empty_cart");
     private final By proceedToCheckoutButton = By.cssSelector("a.check_out");
 
-    // Relative to a single row
-    private final By rowName = By.cssSelector("td.cart_description h4 a");
-    private final By rowPrice = By.cssSelector("td.cart_price p");
-    private final By rowQuantity = By.cssSelector("td.cart_quantity button");
-    private final By rowTotal = By.cssSelector("td.cart_total p.cart_total_price");
+    // Relative to a single row (the other cells are read by CartTableRow)
     private final By rowDeleteLink = By.cssSelector("td.cart_delete a.cart_quantity_delete");
 
     public CartPage waitUntilLoaded() {
@@ -50,7 +46,7 @@ public class CartPage extends BasePage {
      */
     public List<CartItem> getItems() {
         return visibleRows().stream()
-                .map(this::toCartItem)
+                .map(CartTableRow::toCartItem)
                 .toList();
     }
 
@@ -74,7 +70,7 @@ public class CartPage extends BasePage {
      */
     public CartPage removeItem(String productName) {
         String productId = visibleRows().stream()
-                .filter(row -> row.findElement(rowName).getText().trim().equals(productName))
+                .filter(row -> row.findElement(CartTableRow.NAME).getText().trim().equals(productName))
                 .findFirst()
                 .map(row -> row.findElement(rowDeleteLink).getDomAttribute("data-product-id"))
                 .orElseThrow(() -> new NoSuchElementException(
@@ -102,6 +98,23 @@ public class CartPage extends BasePage {
     }
 
     /**
+     * "Proceed To Checkout" as a logged-in user: goes straight to the checkout page.
+     */
+    public CheckoutPage proceedToCheckout() {
+        click(proceedToCheckoutButton);
+        return new CheckoutPage().waitUntilLoaded();
+    }
+
+    /**
+     * "Proceed To Checkout" as a guest: the site does not navigate, it opens a pop-up
+     * asking the visitor to register or log in first.
+     */
+    public CheckoutLoginModal proceedToCheckoutAsGuest() {
+        click(proceedToCheckoutButton);
+        return new CheckoutLoginModal().waitUntilDisplayed();
+    }
+
+    /**
      * Rows the user can see. Filtering on visibility keeps the page object correct whether the
      * delete script removes a row from the DOM or only hides it.
      */
@@ -109,13 +122,5 @@ public class CartPage extends BasePage {
         return driver.findElements(rows).stream()
                 .filter(WebElement::isDisplayed)
                 .toList();
-    }
-
-    private CartItem toCartItem(WebElement row) {
-        return new CartItem(
-                row.findElement(rowName).getText().trim(),
-                row.findElement(rowPrice).getText().trim(),
-                Integer.parseInt(row.findElement(rowQuantity).getText().trim()),
-                row.findElement(rowTotal).getText().trim());
     }
 }

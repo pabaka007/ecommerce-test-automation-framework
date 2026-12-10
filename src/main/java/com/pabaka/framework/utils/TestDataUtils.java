@@ -1,5 +1,6 @@
 package com.pabaka.framework.utils;
 
+import com.pabaka.framework.models.PaymentCard;
 import com.pabaka.framework.models.UserAccount;
 
 import java.time.LocalDate;
@@ -48,5 +49,20 @@ public final class TestDataUtils {
                 "9876543210",
                 true,
                 false);
+    }
+
+    /**
+     * A card for the demo payment form. 4111 1111 1111 1111 is the industry-standard Visa
+     * test number (it passes the Luhn check but can never be charged), and the expiry is
+     * always in the future, so the data does not "expire" and break the suite one day.
+     */
+    public static PaymentCard testCard(UserAccount cardHolder) {
+        LocalDate expiry = LocalDate.now().plusYears(3);
+        return new PaymentCard(
+                cardHolder.firstName() + " " + cardHolder.lastName(),
+                "4111111111111111",
+                "123",
+                String.format("%02d", expiry.getMonthValue()),
+                String.valueOf(expiry.getYear()));
     }
 }
