@@ -4,8 +4,8 @@ import com.pabaka.framework.models.ProductSummary;
 import com.pabaka.framework.pages.HomePage;
 import com.pabaka.framework.pages.ProductsPage;
 import com.pabaka.tests.base.BaseTest;
+import com.pabaka.tests.data.TestDataProviders;
 import org.testng.Assert;
-import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
 
@@ -18,6 +18,8 @@ import java.util.UUID;
  * Assertions are written against rules ("every result matches the term") rather than a
  * hard-coded list of products, so the tests keep passing when the catalogue changes
  * but still fail if search returns something it should not.
+ * <p>
+ * Search terms come from {@code testdata/search-terms.json}: a new scenario is a new JSON entry.
  */
 public class ProductSearchTest extends BaseTest {
 
@@ -46,15 +48,7 @@ public class ProductSearchTest extends BaseTest {
         soft.assertAll();
     }
 
-    @DataProvider(name = "searchTerms")
-    public Object[][] searchTerms() {
-        return new Object[][]{
-                {"jeans"},
-                {"Blue Top"},
-        };
-    }
-
-    @Test(dataProvider = "searchTerms", groups = {"smoke", "regression"},
+    @Test(dataProvider = TestDataProviders.SEARCH_TERMS, dataProviderClass = TestDataProviders.class, groups = {"smoke", "regression"},
             description = "Search returns only products whose name contains the search term")
     public void searchShouldReturnOnlyMatchingProducts(String term) {
         ProductsPage results = openProductsPage().searchFor(term);

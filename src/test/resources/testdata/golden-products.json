@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Blue Top",
+    "category": "Women > Tops",
+    "price": "Rs. 500",
+    "availability": "In Stock",
+    "condition": "New",
+    "brand": "Polo"
+  },
+  {
+    "name": "Men Tshirt",
+    "category": "Men > Tshirts",
+    "price": "Rs. 400",
+    "availability": "In Stock",
+    "condition": "New",
+    "brand": "H&M"
+  },
+  {
+    "name": "Sleeveless Dress",
+    "category": "Women > Dress",
+    "price": "Rs. 1000",
+    "availability": "In Stock",
+    "condition": "New",
+    "brand": "Madame"
+  }
+]

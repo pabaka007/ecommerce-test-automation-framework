@@ -13,6 +13,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | UI automation | Selenium 4 (Selenium Manager for drivers) |
 | Test runner | TestNG |
 | API automation | REST Assured *(planned)* |
+| Test data | JSON + Jackson (strict parsing into Java records) |
 | Logging | Log4j2 |
 | Reporting | Allure *(planned)* |
 | Parallel / cross-browser | Selenium Grid on Docker *(planned)* |
@@ -28,13 +29,18 @@ src
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
 │   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
-│   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils
+│   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
+│                  JsonDataReader (JSON test data -> records)
 └── test
     ├── java/com/pabaka/tests
     │   ├── base/  BaseTest – browser setup / teardown
-    │   └── ui/    UI test classes
+    │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
+    │   ├── ui/    UI test classes
+    │   └── unit/  Browser-free framework tests (test data validation)
     └── resources
         ├── config/qa.properties
+        ├── testdata/        JSON test data (search terms, golden products)
+        ├── fixtures/json/   deliberately broken JSON for reader tests
         ├── testng.xml   full regression suite
         ├── smoke.xml    smoke suite
         └── log4j2.xml
@@ -62,6 +68,10 @@ src
   The order review is checked against the cart the user actually built, and the total against the sum of line totals.
 - **Safe test data**: payments use the standard 4111… test card with an always-future expiry, and `PaymentCard`
   masks the number in `toString()` so it never appears in full in logs or reports.
+- **Data-driven from JSON**: scenarios such as search terms and golden product records live in
+  `src/test/resources/testdata/*.json` and are read straight into model records by `JsonDataReader`. Adding a case
+  means adding a JSON entry. Parsing is strict (unknown, missing or null fields fail with the file name), and
+  browser-free unit tests validate every data file in milliseconds, before any browser starts.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -94,7 +104,7 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] ProductDetailsPage + product details UI tests (listing/details consistency, golden-record data, quantity, product review)
 - [x] CartPage + cart UI tests (empty cart, add from listing/details, quantity, duplicate add, remove items)
 - [x] Checkout flow (guest login prompt, address details, order review vs cart, payment, order confirmation)
-- [ ] Data-driven tests from JSON test data
+- [x] Data-driven tests from JSON test data (JsonDataReader, shared TestDataProviders, data-file unit tests)
 - [ ] API tests with REST Assured
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid

@@ -7,8 +7,8 @@ import com.pabaka.framework.pages.ProductDetailsPage;
 import com.pabaka.framework.pages.ProductsPage;
 import com.pabaka.framework.utils.TestDataUtils;
 import com.pabaka.tests.base.BaseTest;
+import com.pabaka.tests.data.TestDataProviders;
 import org.testng.Assert;
-import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
 
@@ -23,7 +23,8 @@ import java.util.List;
  *   <li><b>Consistency</b>: the details page must agree with the listing card that was clicked
  *       (same name, same price). This needs no hard-coded data and catches wiring bugs.</li>
  *   <li><b>Golden records</b>: a few well-known products are checked field by field, which
- *       catches wrong data (e.g. a product shown under the wrong brand or category).</li>
+ *       catches wrong data (e.g. a product shown under the wrong brand or category).
+ *       The records live in {@code testdata/golden-products.json}.</li>
  * </ul>
  */
 public class ProductDetailsTest extends BaseTest {
@@ -58,16 +59,8 @@ public class ProductDetailsTest extends BaseTest {
         soft.assertAll();
     }
 
-    @DataProvider(name = "goldenProducts")
-    public Object[][] goldenProducts() {
-        return new Object[][]{
-                {new ProductDetails("Blue Top", "Women > Tops", "Rs. 500", "In Stock", "New", "Polo")},
-                {new ProductDetails("Men Tshirt", "Men > Tshirts", "Rs. 400", "In Stock", "New", "H&M")},
-                {new ProductDetails("Sleeveless Dress", "Women > Dress", "Rs. 1000", "In Stock", "New", "Madame")},
-        };
-    }
-
-    @Test(dataProvider = "goldenProducts", groups = {"regression"},
+    @Test(dataProvider = TestDataProviders.GOLDEN_PRODUCTS, dataProviderClass = TestDataProviders.class,
+            groups = {"regression"},
             description = "Known products show the expected category, price, stock, condition and brand")
     public void productDetailsShouldMatchExpectedData(ProductDetails expected) {
         ProductDetails actual = openProductsPage()

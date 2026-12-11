@@ -17,6 +17,7 @@
         <selenium.version>4.27.0</selenium.version>
         <testng.version>7.10.2</testng.version>
         <log4j.version>2.24.3</log4j.version>
+        <jackson.version>2.18.2</jackson.version>
 
         <!-- Overridable from the command line, e.g. -Dsuite=smoke -->
         <suite>testng</suite>
@@ -47,6 +48,12 @@
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-slf4j2-impl</artifactId>
             <version>${log4j.version}</version>
+        </dependency>
+        <!-- JSON test data -> model records (JsonDataReader) -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
         </dependency>
     </dependencies>
 

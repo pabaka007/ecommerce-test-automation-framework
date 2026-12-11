@@ -3,6 +3,11 @@
     <listeners>
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
     </listeners>
+    <test name="Framework unit tests">
+        <packages>
+            <package name="com.pabaka.tests.unit"/>
+        </packages>
+    </test>
     <test name="UI Tests - Chrome">
         <parameter name="browser" value="chrome"/>
         <packages>
