@@ -8,6 +8,16 @@
             <package name="com.pabaka.tests.unit"/>
         </packages>
     </test>
+    <test name="Smoke - API">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.pabaka.tests.api"/>
+        </packages>
+    </test>
     <test name="Smoke - Chrome">
         <parameter name="browser" value="chrome"/>
         <groups>

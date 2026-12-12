@@ -12,7 +12,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | Language / build | Java 17, Maven |
 | UI automation | Selenium 4 (Selenium Manager for drivers) |
 | Test runner | TestNG |
-| API automation | REST Assured *(planned)* |
+| API automation | REST Assured 5 (shared request/response specs, Jackson-mapped records) |
 | Test data | JSON + Jackson (strict parsing into Java records) |
 | Logging | Log4j2 |
 | Reporting | Allure *(planned)* |
@@ -24,6 +24,8 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 ```
 src
 ├── main/java/com/pabaka/framework
+│   ├── api/       ApiSpecs (shared request/response specs), ApiEndpoints, CatalogApiClient,
+│   │              models/ – API response records (ApiProduct, ApiBrand, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
@@ -33,6 +35,7 @@ src
 │                  JsonDataReader (JSON test data -> records)
 └── test
     ├── java/com/pabaka/tests
+    │   ├── api/   API test classes (no browser)
     │   ├── base/  BaseTest – browser setup / teardown
     │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
     │   ├── ui/    UI test classes
@@ -43,6 +46,7 @@ src
         ├── fixtures/json/   deliberately broken JSON for reader tests
         ├── testng.xml   full regression suite
         ├── smoke.xml    smoke suite
+        ├── api.xml      API-only suite
         └── log4j2.xml
 ```
 
@@ -72,6 +76,12 @@ src
   `src/test/resources/testdata/*.json` and are read straight into model records by `JsonDataReader`. Adding a case
   means adding a JSON entry. Parsing is strict (unknown, missing or null fields fail with the file name), and
   browser-free unit tests validate every data file in milliseconds, before any browser starts.
+- **API specs, not copy-paste**: every API test starts from one `RequestSpecification` and validates with shared
+  `ResponseSpecification`s (status, `responseCode`, response-time budget), and logs request + response only when a check
+  fails. The site always answers HTTP 200 with the real result in a `responseCode` field, and serves JSON as `text/html`;
+  both quirks are handled once in `ApiSpecs`, so tests stay about behaviour.
+- **One source of truth across layers**: API tests check the same golden products (`golden-products.json`) as the UI
+  product details tests, so the API and the product page are held to the same data.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -82,8 +92,11 @@ Prerequisites: JDK 17+, Maven 3.9+, and Chrome, Firefox or Edge installed.
 # Full suite
 mvn clean test
 
-# Smoke suite only
+# Smoke suite only (API + UI smoke tests)
 mvn clean test -Dsuite=smoke
+
+# API tests only (no browser needed)
+mvn clean test -Dsuite=api
 
 # Different browser, headless
 mvn clean test -Dbrowser=firefox -Dheadless=true
@@ -105,7 +118,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] CartPage + cart UI tests (empty cart, add from listing/details, quantity, duplicate add, remove items)
 - [x] Checkout flow (guest login prompt, address details, order review vs cart, payment, order confirmation)
 - [x] Data-driven tests from JSON test data (JsonDataReader, shared TestDataProviders, data-file unit tests)
-- [ ] API tests with REST Assured
+- [x] REST Assured foundation + catalogue API tests (productsList, brandsList, unsupported methods, golden data)
+- [ ] API tests: searchProduct, verifyLogin, account lifecycle (create/update/delete)
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots
