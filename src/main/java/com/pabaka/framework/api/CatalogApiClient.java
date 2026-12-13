@@ -46,6 +46,24 @@ public final class CatalogApiClient {
     }
 
     /**
+     * Searches the catalogue: {@code POST /searchProduct} with the term as a form parameter.
+     * The response has the same shape as {@code /productsList}, so it maps to the same record.
+     */
+    public static ProductsListResponse searchProducts(String term) {
+        return given()
+                .spec(ApiSpecs.request())
+                // No explicit content type: REST Assured sends form params as
+                // application/x-www-form-urlencoded, which is what the endpoint expects.
+                .formParam(ApiEndpoints.SEARCH_PRODUCT_PARAM, term)
+                .when()
+                .post(ApiEndpoints.SEARCH_PRODUCT)
+                .then()
+                .spec(ApiSpecs.ok())
+                .extract()
+                .as(ProductsListResponse.class, ObjectMapperType.JACKSON_2);
+    }
+
+    /**
      * Sends any HTTP method to an endpoint without validating the result, e.g.
      * {@code send("POST", ApiEndpoints.PRODUCTS_LIST)} for unsupported-method checks.
      */

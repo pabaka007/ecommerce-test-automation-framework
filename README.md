@@ -24,7 +24,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 ```
 src
 ├── main/java/com/pabaka/framework
-│   ├── api/       ApiSpecs (shared request/response specs), ApiEndpoints, CatalogApiClient,
+│   ├── api/       ApiSpecs (shared request/response specs), ApiEndpoints, CatalogApiClient (list + search),
 │   │              models/ – API response records (ApiProduct, ApiBrand, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
@@ -119,7 +119,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Checkout flow (guest login prompt, address details, order review vs cart, payment, order confirmation)
 - [x] Data-driven tests from JSON test data (JsonDataReader, shared TestDataProviders, data-file unit tests)
 - [x] REST Assured foundation + catalogue API tests (productsList, brandsList, unsupported methods, golden data)
-- [ ] API tests: searchProduct, verifyLogin, account lifecycle (create/update/delete)
+- [x] searchProduct API tests (data-driven search, catalogue consistency, case-insensitivity, no results, missing parameter)
+- [ ] API tests: verifyLogin, account lifecycle (create/update/delete)
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots
