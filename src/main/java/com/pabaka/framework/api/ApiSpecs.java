@@ -18,8 +18,8 @@ import static org.hamcrest.Matchers.lessThan;
 /**
  * Shared REST Assured request and response specifications.
  * <p>
- * Every API test starts from {@link #request()} and validates with {@link #ok()} or
- * {@link #rejectedWith(int, String)}, so base URI, headers, logging and the generic checks
+ * Every API test starts from {@link #request()} and validates with {@link #ok()},
+ * {@link #respondedWith(int, String)} or {@link #rejectedWith(int, String)}, so base URI, headers, logging and the generic checks
  * (status, response time) are defined once instead of being repeated in each test.
  * <p>
  * Two quirks of the automationexercise.com API are handled here, not in the tests:
@@ -68,6 +68,15 @@ public final class ApiSpecs {
      * e.g. {@code rejectedWith(405, "This request method is not supported.")}.
      */
     public static ResponseSpecification rejectedWith(int responseCode, String message) {
+        return respondedWith(responseCode, message);
+    }
+
+    /**
+     * Any outcome reported as a code plus message, e.g. {@code respondedWith(201, "User created!")}.
+     * Account endpoints answer this way on success too, so this is the general form and
+     * {@link #rejectedWith(int, String)} is the same check named for negative tests.
+     */
+    public static ResponseSpecification respondedWith(int responseCode, String message) {
         return baseResponse()
                 .expectBody("responseCode", equalTo(responseCode))
                 .expectBody("message", equalTo(message))

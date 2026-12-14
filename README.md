@@ -25,6 +25,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 src
 ├── main/java/com/pabaka/framework
 │   ├── api/       ApiSpecs (shared request/response specs), ApiEndpoints, CatalogApiClient (list + search),
+│   │              AccountApiClient (create / verify login / delete),
 │   │              models/ – API response records (ApiProduct, ApiBrand, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
@@ -82,6 +83,9 @@ src
   both quirks are handled once in `ApiSpecs`, so tests stay about behaviour.
 - **One source of truth across layers**: API tests check the same golden products (`golden-products.json`) as the UI
   product details tests, so the API and the product page are held to the same data.
+- **Self-cleaning API users**: account API tests create a unique user per test through `/createAccount` and delete it
+  in an `@AfterMethod(alwaysRun = true)`, so every test is independent. Setup steps (`registerUser`) validate their own
+  result and fail fast, while the calls under test return the raw response so the test states the expected outcome.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -120,7 +124,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Data-driven tests from JSON test data (JsonDataReader, shared TestDataProviders, data-file unit tests)
 - [x] REST Assured foundation + catalogue API tests (productsList, brandsList, unsupported methods, golden data)
 - [x] searchProduct API tests (data-driven search, catalogue consistency, case-insensitivity, no results, missing parameter)
-- [ ] API tests: verifyLogin, account lifecycle (create/update/delete)
+- [x] Account API tests (createAccount, verifyLogin valid/invalid/missing params, duplicate email, deleteAccount)
+- [ ] API tests: updateAccount, getUserDetailByEmail
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots

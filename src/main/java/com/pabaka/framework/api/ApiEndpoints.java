@@ -23,6 +23,18 @@ public final class ApiEndpoints {
     /** Form parameter carrying the search term for {@link #SEARCH_PRODUCT}. */
     public static final String SEARCH_PRODUCT_PARAM = "search_product";
 
+    /**
+     * POST with form parameters {@code email} and {@code password}: {@code responseCode} 200 when
+     * the user exists, 404 when not, 400 when a parameter is missing. Other methods: 405.
+     */
+    public static final String VERIFY_LOGIN = "/verifyLogin";
+
+    /** POST with the full set of account form parameters: {@code responseCode} 201 when created. */
+    public static final String CREATE_ACCOUNT = "/createAccount";
+
+    /** DELETE with form parameters {@code email} and {@code password}: {@code responseCode} 200 when deleted. */
+    public static final String DELETE_ACCOUNT = "/deleteAccount";
+
     private ApiEndpoints() {
     }
 }

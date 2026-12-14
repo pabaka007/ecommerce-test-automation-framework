@@ -31,6 +31,14 @@ public record UserAccount(
     }
 
     /**
+     * A copy of this user with a different email, e.g. to build a duplicate-registration attempt.
+     */
+    public UserAccount withEmail(String newEmail) {
+        return new UserAccount(name, newEmail, password, title, dateOfBirth, firstName, lastName,
+                address, mobileNumber, newsletter, specialOffers);
+    }
+
+    /**
      * Title radio buttons on the account information form.
      */
     public enum Title {
