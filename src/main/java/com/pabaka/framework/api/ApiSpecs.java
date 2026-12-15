@@ -9,6 +9,7 @@ import io.restassured.http.ContentType;
 import io.restassured.parsing.Parser;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
+import org.hamcrest.Matcher;
 
 import java.util.concurrent.TimeUnit;
 
@@ -77,10 +78,26 @@ public final class ApiSpecs {
      * {@link #rejectedWith(int, String)} is the same check named for negative tests.
      */
     public static ResponseSpecification respondedWith(int responseCode, String message) {
+        return respondedWith(responseCode, equalTo(message));
+    }
+
+    /**
+     * Same as {@link #respondedWith(int, String)}, but the message is checked with a matcher, e.g.
+     * {@code containsStringIgnoringCase("not found")}, for messages whose exact wording is not part
+     * of the contract under test.
+     */
+    public static ResponseSpecification respondedWith(int responseCode, Matcher<? super String> message) {
         return baseResponse()
                 .expectBody("responseCode", equalTo(responseCode))
-                .expectBody("message", equalTo(message))
+                .expectBody("message", message)
                 .build();
+    }
+
+    /**
+     * Negative-test name for {@link #respondedWith(int, Matcher)}.
+     */
+    public static ResponseSpecification rejectedWith(int responseCode, Matcher<? super String> message) {
+        return respondedWith(responseCode, message);
     }
 
     private static ResponseSpecBuilder baseResponse() {

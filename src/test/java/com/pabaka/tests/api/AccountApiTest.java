@@ -6,9 +6,7 @@ import com.pabaka.framework.api.ApiSpecs;
 import com.pabaka.framework.api.CatalogApiClient;
 import com.pabaka.framework.models.UserAccount;
 import com.pabaka.framework.utils.TestDataUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.testng.annotations.AfterMethod;
+import com.pabaka.tests.base.BaseAccountApiTest;
 import org.testng.annotations.Test;
 
 import static io.restassured.RestAssured.given;
@@ -18,27 +16,20 @@ import static io.restassured.RestAssured.given;
  * {@code /deleteAccount}.
  * <p>
  * Every test that needs a user creates a brand-new one ({@link TestDataUtils#newUser()}, unique
- * email) and {@link #deleteCreatedUser()} removes it afterwards, pass or fail, so the tests are
- * independent and leave nothing behind. The user is held in a {@link ThreadLocal} for the same
- * reason as in {@code CheckoutTest}: one class instance is shared by all test methods, and with
- * {@code parallel="methods"} a plain field would be overwritten by another thread.
+ * email) and {@link BaseAccountApiTest} deletes it afterwards, pass or fail, so the tests are
+ * independent and leave nothing behind.
  * <p>
  * Doing this through the API takes well under a second per user, against several seconds of
  * form filling in the UI, which is why later hybrid tests will create their users here.
  */
-public class AccountApiTest {
-
-    private static final Logger log = LogManager.getLogger(AccountApiTest.class);
+public class AccountApiTest extends BaseAccountApiTest {
 
     private static final String USER_EXISTS = "User exists!";
     private static final String USER_NOT_FOUND = "User not found!";
-    private static final String ACCOUNT_DELETED = "Account deleted!";
     private static final String EMAIL_ALREADY_EXISTS = "Email already exists!";
     private static final String MISSING_CREDENTIALS =
             "Bad request, email or password parameter is missing in POST request.";
     private static final String METHOD_NOT_SUPPORTED = "This request method is not supported.";
-
-    private final ThreadLocal<UserAccount> createdUser = new ThreadLocal<>();
 
     @Test(groups = {"api", "smoke"},
             description = "POST /createAccount creates a user who can then log in via POST /verifyLogin")
@@ -48,7 +39,7 @@ public class AccountApiTest {
         AccountApiClient.createAccount(user)
                 .then()
                 .spec(ApiSpecs.respondedWith(201, AccountApiClient.USER_CREATED));
-        createdUser.set(user);
+        trackForCleanup(user);
         log.info("Created test account {} via API", user.email());
 
         AccountApiClient.verifyLogin(user.email(), user.password())
@@ -119,44 +110,12 @@ public class AccountApiTest {
 
         AccountApiClient.deleteAccount(user.email(), user.password())
                 .then()
-                .spec(ApiSpecs.respondedWith(200, ACCOUNT_DELETED));
+                .spec(ApiSpecs.respondedWith(200, AccountApiClient.ACCOUNT_DELETED));
         // Deleted by the test itself, so the clean-up has nothing left to do.
-        createdUser.remove();
+        untrack();
 
         AccountApiClient.verifyLogin(user.email(), user.password())
                 .then()
                 .spec(ApiSpecs.rejectedWith(404, USER_NOT_FOUND));
-    }
-
-    /**
-     * Deletes the user created by the test, if any. A failed clean-up is logged, not thrown, so it
-     * can never hide the real test result.
-     */
-    @AfterMethod(alwaysRun = true)
-    public void deleteCreatedUser() {
-        UserAccount user = createdUser.get();
-        createdUser.remove();
-        if (user == null) {
-            return;
-        }
-        try {
-            AccountApiClient.deleteAccount(user.email(), user.password())
-                    .then()
-                    .spec(ApiSpecs.respondedWith(200, ACCOUNT_DELETED));
-            log.info("Deleted test account {} via API", user.email());
-        } catch (AssertionError | RuntimeException e) {
-            log.warn("Could not delete test account {}: {}", user.email(), e.getMessage());
-        }
-    }
-
-    /**
-     * Precondition step: a fresh user that exists on the server and is queued for clean-up.
-     */
-    private UserAccount givenRegisteredUser() {
-        UserAccount user = TestDataUtils.newUser();
-        AccountApiClient.registerUser(user);
-        createdUser.set(user);
-        log.info("Created test account {} via API", user.email());
-        return user;
     }
 }

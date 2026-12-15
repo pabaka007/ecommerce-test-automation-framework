@@ -35,6 +35,18 @@ public final class ApiEndpoints {
     /** DELETE with form parameters {@code email} and {@code password}: {@code responseCode} 200 when deleted. */
     public static final String DELETE_ACCOUNT = "/deleteAccount";
 
+    /**
+     * PUT with the full set of account form parameters: {@code responseCode} 200 when the account
+     * identified by {@code email} + {@code password} was updated.
+     */
+    public static final String UPDATE_ACCOUNT = "/updateAccount";
+
+    /**
+     * GET with query parameter {@code email}: {@code responseCode} 200 and the stored profile under
+     * {@code user}, 404 for an unknown email, 400 when the parameter is missing.
+     */
+    public static final String GET_USER_DETAIL_BY_EMAIL = "/getUserDetailByEmail";
+
     private ApiEndpoints() {
     }
 }

@@ -39,6 +39,14 @@ public record UserAccount(
     }
 
     /**
+     * A copy of this user with a different password, e.g. to send a request with wrong credentials.
+     */
+    public UserAccount withPassword(String newPassword) {
+        return new UserAccount(name, email, newPassword, title, dateOfBirth, firstName, lastName,
+                address, mobileNumber, newsletter, specialOffers);
+    }
+
+    /**
      * Title radio buttons on the account information form.
      */
     public enum Title {

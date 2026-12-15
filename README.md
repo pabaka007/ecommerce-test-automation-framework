@@ -25,8 +25,8 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 src
 ├── main/java/com/pabaka/framework
 │   ├── api/       ApiSpecs (shared request/response specs), ApiEndpoints, CatalogApiClient (list + search),
-│   │              AccountApiClient (create / verify login / delete),
-│   │              models/ – API response records (ApiProduct, ApiBrand, ...)
+│   │              AccountApiClient (create / verify login / update / get details / delete),
+│   │              models/ – API response records (ApiProduct, ApiBrand, ApiUser, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
@@ -37,7 +37,7 @@ src
 └── test
     ├── java/com/pabaka/tests
     │   ├── api/   API test classes (no browser)
-    │   ├── base/  BaseTest – browser setup / teardown
+    │   ├── base/  BaseTest – browser setup / teardown; BaseAccountApiTest – create + always-delete API users
     │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
     │   ├── ui/    UI test classes
     │   └── unit/  Browser-free framework tests (test data validation)
@@ -125,7 +125,7 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] REST Assured foundation + catalogue API tests (productsList, brandsList, unsupported methods, golden data)
 - [x] searchProduct API tests (data-driven search, catalogue consistency, case-insensitivity, no results, missing parameter)
 - [x] Account API tests (createAccount, verifyLogin valid/invalid/missing params, duplicate email, deleteAccount)
-- [ ] API tests: updateAccount, getUserDetailByEmail
+- [x] User profile API tests (getUserDetailByEmail round-trip, updateAccount persists every field, wrong-password update rejected, unknown/missing email)
 - [ ] Hybrid API + UI tests, retry analyzer
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots

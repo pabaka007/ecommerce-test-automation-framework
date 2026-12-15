@@ -52,6 +52,33 @@ public final class TestDataUtils {
     }
 
     /**
+     * The same account (same email and password, so the server can identify it) with every
+     * editable profile field changed: title, name, date of birth, names, address and phone.
+     * Changing <i>all</i> of them means an update test catches a field the server silently ignores.
+     */
+    public static UserAccount updatedProfileOf(UserAccount user) {
+        return new UserAccount(
+                "Pabaka QA Updated",
+                user.email(),
+                user.password(),
+                user.title() == UserAccount.Title.MR ? UserAccount.Title.MRS : UserAccount.Title.MR,
+                user.dateOfBirth().plusYears(1).plusMonths(2).plusDays(3),
+                "Arjyama",
+                "Senapati",
+                new UserAccount.Address(
+                        "QA Labs Pvt Ltd",
+                        "42 Automation Avenue",
+                        "Suite 7",
+                        "Canada",
+                        "Ontario",
+                        "Toronto",
+                        "M5V 2T6"),
+                "9123456780",
+                !user.newsletter(),
+                !user.specialOffers());
+    }
+
+    /**
      * A card for the demo payment form. 4111 1111 1111 1111 is the industry-standard Visa
      * test number (it passes the Luhn check but can never be charged), and the expiry is
      * always in the future, so the data does not "expire" and break the suite one day.
