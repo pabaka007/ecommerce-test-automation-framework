@@ -13,6 +13,12 @@
             <package name="com.pabaka.tests.api"/>
         </packages>
     </test>
+    <test name="Hybrid API + UI Tests - Chrome">
+        <parameter name="browser" value="chrome"/>
+        <packages>
+            <package name="com.pabaka.tests.hybrid"/>
+        </packages>
+    </test>
     <test name="UI Tests - Chrome">
         <parameter name="browser" value="chrome"/>
         <packages>

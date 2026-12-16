@@ -24,8 +24,6 @@ import static io.restassured.RestAssured.given;
  */
 public class AccountApiTest extends BaseAccountApiTest {
 
-    private static final String USER_EXISTS = "User exists!";
-    private static final String USER_NOT_FOUND = "User not found!";
     private static final String EMAIL_ALREADY_EXISTS = "Email already exists!";
     private static final String MISSING_CREDENTIALS =
             "Bad request, email or password parameter is missing in POST request.";
@@ -44,7 +42,7 @@ public class AccountApiTest extends BaseAccountApiTest {
 
         AccountApiClient.verifyLogin(user.email(), user.password())
                 .then()
-                .spec(ApiSpecs.respondedWith(200, USER_EXISTS));
+                .spec(ApiSpecs.respondedWith(200, AccountApiClient.USER_EXISTS));
     }
 
     @Test(groups = {"api", "regression"},
@@ -54,7 +52,7 @@ public class AccountApiTest extends BaseAccountApiTest {
 
         AccountApiClient.verifyLogin(user.email(), user.password() + "-wrong")
                 .then()
-                .spec(ApiSpecs.rejectedWith(404, USER_NOT_FOUND));
+                .spec(ApiSpecs.rejectedWith(404, AccountApiClient.USER_NOT_FOUND));
     }
 
     @Test(groups = {"api", "regression"},
@@ -63,7 +61,7 @@ public class AccountApiTest extends BaseAccountApiTest {
         // A fresh unique email is guaranteed not to exist, unlike a hard-coded "nobody@..." address.
         AccountApiClient.verifyLogin(TestDataUtils.uniqueEmail("qa.unknown"), "AnyPassword1!")
                 .then()
-                .spec(ApiSpecs.rejectedWith(404, USER_NOT_FOUND));
+                .spec(ApiSpecs.rejectedWith(404, AccountApiClient.USER_NOT_FOUND));
     }
 
     @Test(groups = {"api", "regression"},
@@ -100,7 +98,7 @@ public class AccountApiTest extends BaseAccountApiTest {
         // The rejected request must not have changed the original account's password.
         AccountApiClient.verifyLogin(existing.email(), existing.password())
                 .then()
-                .spec(ApiSpecs.respondedWith(200, USER_EXISTS));
+                .spec(ApiSpecs.respondedWith(200, AccountApiClient.USER_EXISTS));
     }
 
     @Test(groups = {"api", "smoke"},
@@ -116,6 +114,6 @@ public class AccountApiTest extends BaseAccountApiTest {
 
         AccountApiClient.verifyLogin(user.email(), user.password())
                 .then()
-                .spec(ApiSpecs.rejectedWith(404, USER_NOT_FOUND));
+                .spec(ApiSpecs.rejectedWith(404, AccountApiClient.USER_NOT_FOUND));
     }
 }

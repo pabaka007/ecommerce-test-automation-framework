@@ -37,8 +37,10 @@ src
 └── test
     ├── java/com/pabaka/tests
     │   ├── api/   API test classes (no browser)
-    │   ├── base/  BaseTest – browser setup / teardown; BaseAccountApiTest – create + always-delete API users
+    │   ├── base/  BaseTest – browser setup / teardown; ApiAccountFixture – create + always-delete API users,
+    │   │          shared by BaseAccountApiTest (API) and BaseHybridTest (browser + API)
     │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
+    │   ├── hybrid/ Hybrid tests – arrange via API, act/verify in the UI (and the reverse)
     │   ├── ui/    UI test classes
     │   └── unit/  Browser-free framework tests (test data validation)
     └── resources
@@ -86,6 +88,11 @@ src
 - **Self-cleaning API users**: account API tests create a unique user per test through `/createAccount` and delete it
   in an `@AfterMethod(alwaysRun = true)`, so every test is independent. Setup steps (`registerUser`) validate their own
   result and fail fast, while the calls under test return the raw response so the test states the expected outcome.
+- **Hybrid API + UI tests**: preconditions are set up through the API (a user in well under a second instead of
+  several seconds of form filling) and the behaviour is checked in the browser, or the other way round: a user created
+  or renamed via the API logs in and is greeted correctly in the UI, and an account deleted in one layer is gone in the
+  other. The create/always-delete lifecycle lives in one `ApiAccountFixture`, reused by composition from both the API
+  and the hybrid base classes, since a test class can only extend one of them.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -126,7 +133,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] searchProduct API tests (data-driven search, catalogue consistency, case-insensitivity, no results, missing parameter)
 - [x] Account API tests (createAccount, verifyLogin valid/invalid/missing params, duplicate email, deleteAccount)
 - [x] User profile API tests (getUserDetailByEmail round-trip, updateAccount persists every field, wrong-password update rejected, unknown/missing email)
-- [ ] Hybrid API + UI tests, retry analyzer
+- [x] Hybrid API + UI tests (API-created user logs in via UI, API profile update shown in UI, delete in one layer verified in the other)
+- [ ] Retry analyzer + listener, randomised test data (faker)
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots
 - [ ] GitHub Actions CI (on push + nightly)

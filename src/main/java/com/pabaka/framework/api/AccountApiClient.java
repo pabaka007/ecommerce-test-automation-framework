@@ -32,6 +32,12 @@ public final class AccountApiClient {
     /** Message the API returns with {@code responseCode} 201 for a new account. */
     public static final String USER_CREATED = "User created!";
 
+    /** Message {@code /verifyLogin} returns with {@code responseCode} 200 for valid credentials. */
+    public static final String USER_EXISTS = "User exists!";
+
+    /** Message {@code /verifyLogin} returns with {@code responseCode} 404 for unknown credentials. */
+    public static final String USER_NOT_FOUND = "User not found!";
+
     /** Message the API returns with {@code responseCode} 200 after {@code /updateAccount}. */
     public static final String USER_UPDATED = "User updated!";
 

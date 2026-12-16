@@ -18,6 +18,17 @@
             <package name="com.pabaka.tests.api"/>
         </packages>
     </test>
+    <test name="Smoke - Hybrid API + UI">
+        <parameter name="browser" value="chrome"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.pabaka.tests.hybrid"/>
+        </packages>
+    </test>
     <test name="Smoke - Chrome">
         <parameter name="browser" value="chrome"/>
         <groups>

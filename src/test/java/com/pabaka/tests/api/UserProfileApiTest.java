@@ -54,7 +54,7 @@ public class UserProfileApiTest extends BaseAccountApiTest {
                 "Profile after update should contain every changed field");
         AccountApiClient.verifyLogin(updated.email(), updated.password())
                 .then()
-                .spec(ApiSpecs.respondedWith(200, "User exists!"));
+                .spec(ApiSpecs.respondedWith(200, AccountApiClient.USER_EXISTS));
     }
 
     @Test(groups = {"api", "regression"},
