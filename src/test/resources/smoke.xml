@@ -2,6 +2,7 @@
 <suite name="E-Commerce Smoke Suite" verbose="1">
     <listeners>
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
+        <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
     </listeners>
     <test name="Framework unit tests">
         <packages>

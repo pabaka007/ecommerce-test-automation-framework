@@ -32,6 +32,7 @@ src
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
 │   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
+│   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
 │                  JsonDataReader (JSON test data -> records)
 └── test
@@ -42,7 +43,8 @@ src
     │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
     │   ├── hybrid/ Hybrid tests – arrange via API, act/verify in the UI (and the reverse)
     │   ├── ui/    UI test classes
-    │   └── unit/  Browser-free framework tests (test data validation)
+    │   └── unit/  Browser-free framework tests (test data validation, retry policy + wiring);
+    │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
         ├── testdata/        JSON test data (search terms, golden products)
@@ -93,6 +95,12 @@ src
   or renamed via the API logs in and is greeted correctly in the UI, and an account deleted in one layer is gone in the
   other. The create/always-delete lifecycle lives in one `ApiAccountFixture`, reused by composition from both the API
   and the hybrid base classes, since a test class can only extend one of them.
+- **Retries that don't hide bugs**: a `RetryTransformer` listener attaches `RetryAnalyzer` to every test, so a failure
+  caused by a slow page or a network blip on the shared demo site gets one more chance (`retry.max.count`, default 1,
+  `-Dretry.max.count=0` turns it off). Each retry is logged as a warning and TestNG reports the failed attempt as
+  skipped and retried, so flaky tests stay visible instead of silently passing. Deterministic tests opt out with
+  `@NoRetry`, and a test that keeps failing still fails the run. The policy and the wiring are both unit tested,
+  the latter by running deliberately flaky fixture tests through a nested TestNG run.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -108,6 +116,9 @@ mvn clean test -Dsuite=smoke
 
 # API tests only (no browser needed)
 mvn clean test -Dsuite=api
+
+# Turn retries off (e.g. when hunting a flaky test)
+mvn clean test -Dretry.max.count=0
 
 # Different browser, headless
 mvn clean test -Dbrowser=firefox -Dheadless=true
@@ -134,7 +145,8 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Account API tests (createAccount, verifyLogin valid/invalid/missing params, duplicate email, deleteAccount)
 - [x] User profile API tests (getUserDetailByEmail round-trip, updateAccount persists every field, wrong-password update rejected, unknown/missing email)
 - [x] Hybrid API + UI tests (API-created user logs in via UI, API profile update shown in UI, delete in one layer verified in the other)
-- [ ] Retry analyzer + listener, randomised test data (faker)
+- [x] Retry analyzer + annotation-transformer listener (config-driven budget, `@NoRetry` opt-out, retried attempts visible in logs and reports)
+- [ ] Randomised test data (faker)
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots
 - [ ] GitHub Actions CI (on push + nightly)

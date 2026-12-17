@@ -2,6 +2,7 @@ package com.pabaka.tests.unit;
 
 import com.pabaka.framework.models.ProductDetails;
 import com.pabaka.framework.models.ProductSummary;
+import com.pabaka.framework.retry.NoRetry;
 import com.pabaka.framework.utils.JsonDataReader;
 import com.pabaka.framework.utils.PriceUtils;
 import com.pabaka.tests.data.TestDataProviders;
@@ -21,6 +22,7 @@ import java.util.Set;
  * message, instead of deep inside a UI run) and pin down the reader's strict-parsing contract
  * using small fixtures in {@code src/test/resources/fixtures/json/}.
  */
+@NoRetry("deterministic unit tests: a failure here is always a real bug")
 public class JsonDataReaderTest {
 
     @Test(groups = {"unit"}, description = "Golden products file loads into complete, well-formed records")

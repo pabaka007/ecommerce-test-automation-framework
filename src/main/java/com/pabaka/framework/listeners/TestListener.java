@@ -13,6 +13,8 @@ import org.testng.SkipException;
 
 /**
  * Logs the test lifecycle and takes a screenshot whenever a test fails.
+ * Attempts that {@code RetryAnalyzer} re-runs are logged as RETRIED instead of SKIP, and counted
+ * separately in the summary, so flaky tests are easy to spot in the log.
  * <p>
  * The screenshot is taken in {@link #afterInvocation}, which TestNG calls right after the
  * test method and <b>before</b> any {@code @AfterMethod}. That matters because
@@ -68,17 +70,27 @@ public class TestListener implements ITestListener, IInvokedMethodListener {
 
     @Override
     public void onTestSkipped(ITestResult result) {
+        if (result.wasRetried()) {
+            // A failed attempt that RetryAnalyzer is about to run again; TestNG reports it as skipped.
+            LOG.warn("RETRIED {} ({} ms): attempt failed with {}", fullName(result), duration(result),
+                    result.getThrowable());
+            return;
+        }
         LOG.warn("SKIP   {}: {}", fullName(result),
                 result.getThrowable() != null ? result.getThrowable().getMessage() : "no reason given");
     }
 
     @Override
     public void onFinish(ITestContext context) {
-        LOG.info("===== Finished <test> '{}': {} passed, {} failed, {} skipped =====",
+        long retried = context.getSkippedTests().getAllResults().stream()
+                .filter(ITestResult::wasRetried)
+                .count();
+        LOG.info("===== Finished <test> '{}': {} passed, {} failed, {} skipped, {} retried =====",
                 context.getName(),
                 context.getPassedTests().size(),
                 context.getFailedTests().size(),
-                context.getSkippedTests().size());
+                context.getSkippedTests().size() - retried,
+                retried);
     }
 
     private static String fullName(ITestResult result) {

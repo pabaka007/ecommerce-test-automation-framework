@@ -2,6 +2,7 @@
 <suite name="E-Commerce API Suite" verbose="1">
     <listeners>
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
+        <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
     </listeners>
     <test name="API tests">
         <packages>
