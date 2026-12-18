@@ -13,7 +13,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | UI automation | Selenium 4 (Selenium Manager for drivers) |
 | Test runner | TestNG |
 | API automation | REST Assured 5 (shared request/response specs, Jackson-mapped records) |
-| Test data | JSON + Jackson (strict parsing into Java records) |
+| Test data | JSON + Jackson (strict parsing into Java records), Datafaker (seeded random profiles) |
 | Logging | Log4j2 |
 | Reporting | Allure *(planned)* |
 | Parallel / cross-browser | Selenium Grid on Docker *(planned)* |
@@ -34,6 +34,7 @@ src
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
+│                  TestDataFaker (seeded, form-safe random user profiles),
 │                  JsonDataReader (JSON test data -> records)
 └── test
     ├── java/com/pabaka/tests
@@ -43,7 +44,7 @@ src
     │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
     │   ├── hybrid/ Hybrid tests – arrange via API, act/verify in the UI (and the reverse)
     │   ├── ui/    UI test classes
-    │   └── unit/  Browser-free framework tests (test data validation, retry policy + wiring);
+    │   └── unit/  Browser-free framework tests (test data validation, random data generator, retry policy + wiring);
     │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
@@ -101,6 +102,13 @@ src
   skipped and retried, so flaky tests stay visible instead of silently passing. Deterministic tests opt out with
   `@NoRetry`, and a test that keeps failing still fails the run. The policy and the wiring are both unit tested,
   the latter by running deliberately flaky fixture tests through a nested TestNG run.
+- **Random but reproducible test data**: every registered user gets a fresh, realistic profile from Datafaker
+  (names, company, address, one of the site's supported countries, a 10-digit mobile, an adult date of birth), so the
+  suite exercises many shapes of data instead of one hard-coded user. Generation is seeded: the run's seed is logged at
+  start-up and `-Dtest.data.seed=<seed>` replays exactly the same profiles. Emails and passwords stay UUID-based and
+  are never seeded, so a replay can't collide with accounts from the original run. Values are limited to characters
+  the site displays unchanged, each thread gets its own generator, and "update profile" data is guaranteed to differ
+  from the original in every field. Unit tests check 30 seeds against these rules in milliseconds.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -119,6 +127,9 @@ mvn clean test -Dsuite=api
 
 # Turn retries off (e.g. when hunting a flaky test)
 mvn clean test -Dretry.max.count=0
+
+# Replay the random test data of an earlier run (seed is logged as "Random test data seed: ...")
+mvn clean test -Dtest.data.seed=8301477265093
 
 # Different browser, headless
 mvn clean test -Dbrowser=firefox -Dheadless=true
@@ -146,7 +157,7 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] User profile API tests (getUserDetailByEmail round-trip, updateAccount persists every field, wrong-password update rejected, unknown/missing email)
 - [x] Hybrid API + UI tests (API-created user logs in via UI, API profile update shown in UI, delete in one layer verified in the other)
 - [x] Retry analyzer + annotation-transformer listener (config-driven budget, `@NoRetry` opt-out, retried attempts visible in logs and reports)
-- [ ] Randomised test data (faker)
+- [x] Randomised, seed-reproducible test data (Datafaker `TestDataFaker`, form-safe values, per-thread generators, unit-tested rules)
 - [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
 - [ ] Allure reporting with failure screenshots
 - [ ] GitHub Actions CI (on push + nightly)

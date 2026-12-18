@@ -1,23 +1,65 @@
 package com.pabaka.framework.utils;
 
+import com.pabaka.framework.config.ConfigReader;
 import com.pabaka.framework.models.PaymentCard;
 import com.pabaka.framework.models.UserAccount;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Builds test data that is unique per call, so tests never depend on (or collide with)
  * data left behind by other runs or by tests running in parallel.
  * <p>
- * Values other than the email are fixed and realistic on purpose; randomised data
- * (Java Faker) is planned for a later iteration.
+ * Profiles are randomised by {@link TestDataFaker}. The run uses one base seed, taken from
+ * {@code test.data.seed} when set, otherwise picked at random, and logged at start-up, so the data of
+ * a failed run can be replayed with {@code -Dtest.data.seed=<seed>}. Each test thread gets its own
+ * faker (base seed + thread number), which keeps generation thread-safe under parallel runs.
+ * <p>
+ * Emails and passwords are deliberately <b>not</b> seeded: replaying a seed must not recreate an
+ * email that an earlier run already registered, or the replay would fail with "email already exists".
  */
 public final class TestDataUtils {
 
+    public static final String SEED_KEY = "test.data.seed";
+
+    private static final Logger LOG = LogManager.getLogger(TestDataUtils.class);
     private static final String EMAIL_DOMAIN = "example.com";
 
+    private static final long BASE_SEED = resolveBaseSeed();
+    private static final AtomicLong NEXT_THREAD_NUMBER = new AtomicLong();
+    private static final ThreadLocal<TestDataFaker> FAKER = ThreadLocal.withInitial(
+            () -> new TestDataFaker(BASE_SEED + NEXT_THREAD_NUMBER.getAndIncrement()));
+
     private TestDataUtils() {
+    }
+
+    /** The base seed of this run (what to pass as {@code -Dtest.data.seed} to replay its data). */
+    public static long baseSeed() {
+        return BASE_SEED;
+    }
+
+    /**
+     * Parses a configured seed, failing fast with the config key in the message if it is not a number.
+     */
+    public static long parseSeed(String value) {
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(SEED_KEY + " must be a whole number but was '" + value + "'", e);
+        }
+    }
+
+    private static long resolveBaseSeed() {
+        long seed = ConfigReader.getOptional(SEED_KEY)
+                .map(TestDataUtils::parseSeed)
+                .orElseGet(() -> new SecureRandom().nextLong());
+        LOG.info("Random test data seed: {} (replay this run's data with -D{}={})", seed, SEED_KEY, seed);
+        return seed;
     }
 
     /**
@@ -29,26 +71,11 @@ public final class TestDataUtils {
         return prefix + "." + token + "@" + EMAIL_DOMAIN;
     }
 
+    /** A new user with a unique email and password and a random, realistic profile. */
     public static UserAccount newUser() {
-        return new UserAccount(
-                "Pabaka QA",
+        return FAKER.get().user(
                 uniqueEmail("qa.signup"),
-                "Str0ng!Pass_" + UUID.randomUUID().toString().substring(0, 6),
-                UserAccount.Title.MR,
-                LocalDate.of(1999, 8, 21),
-                "Pabaka",
-                "Tester",
-                new UserAccount.Address(
-                        "QA Labs",
-                        "221B Test Street",
-                        "Floor 2",
-                        "India",
-                        "Odisha",
-                        "Bhubaneswar",
-                        "751001"),
-                "9876543210",
-                true,
-                false);
+                "Str0ng!Pass_" + UUID.randomUUID().toString().substring(0, 6));
     }
 
     /**
@@ -57,25 +84,7 @@ public final class TestDataUtils {
      * Changing <i>all</i> of them means an update test catches a field the server silently ignores.
      */
     public static UserAccount updatedProfileOf(UserAccount user) {
-        return new UserAccount(
-                "Pabaka QA Updated",
-                user.email(),
-                user.password(),
-                user.title() == UserAccount.Title.MR ? UserAccount.Title.MRS : UserAccount.Title.MR,
-                user.dateOfBirth().plusYears(1).plusMonths(2).plusDays(3),
-                "Arjyama",
-                "Senapati",
-                new UserAccount.Address(
-                        "QA Labs Pvt Ltd",
-                        "42 Automation Avenue",
-                        "Suite 7",
-                        "Canada",
-                        "Ontario",
-                        "Toronto",
-                        "M5V 2T6"),
-                "9123456780",
-                !user.newsletter(),
-                !user.specialOffers());
+        return FAKER.get().updatedProfileOf(user);
     }
 
     /**
