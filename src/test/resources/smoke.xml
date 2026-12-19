@@ -1,10 +1,14 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="E-Commerce Smoke Suite" verbose="1">
+<!-- Parallel by method; override with -Dparallel.mode / -Dthread.count (ParallelSuiteConfigurer). -->
+<suite name="E-Commerce Smoke Suite" verbose="1" parallel="methods" thread-count="4">
     <listeners>
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
         <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
+        <listener class-name="com.pabaka.framework.listeners.ParallelSuiteConfigurer"/>
     </listeners>
-    <test name="Framework unit tests">
+    <!-- Pinned to serial: they finish in milliseconds, and RetryAnalyzerTest drives nested TestNG runs
+         whose fixtures share static attempt counters. -->
+    <test name="Framework unit tests" parallel="none">
         <packages>
             <package name="com.pabaka.tests.unit"/>
         </packages>

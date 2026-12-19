@@ -1,10 +1,15 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="E-Commerce Regression Suite" verbose="1">
+<!-- parallel="methods": each test method on its own thread, each with its own browser (DriverManager is ThreadLocal).
+     Override per run with -Dparallel.mode=none / -Dthread.count=N (ParallelSuiteConfigurer). -->
+<suite name="E-Commerce Regression Suite" verbose="1" parallel="methods" thread-count="4">
     <listeners>
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
         <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
+        <listener class-name="com.pabaka.framework.listeners.ParallelSuiteConfigurer"/>
     </listeners>
-    <test name="Framework unit tests">
+    <!-- Pinned to serial: they finish in milliseconds, and RetryAnalyzerTest drives nested TestNG runs
+         whose fixtures share static attempt counters. -->
+    <test name="Framework unit tests" parallel="none">
         <packages>
             <package name="com.pabaka.tests.unit"/>
         </packages>

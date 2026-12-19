@@ -1,8 +1,10 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="E-Commerce API Suite" verbose="1">
+<!-- API tests share no state between methods, so they run in parallel; override with -Dthread.count=N. -->
+<suite name="E-Commerce API Suite" verbose="1" parallel="methods" thread-count="4">
     <listeners>
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
         <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
+        <listener class-name="com.pabaka.framework.listeners.ParallelSuiteConfigurer"/>
     </listeners>
     <test name="API tests">
         <packages>

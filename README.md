@@ -16,7 +16,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | Test data | JSON + Jackson (strict parsing into Java records), Datafaker (seeded random profiles) |
 | Logging | Log4j2 |
 | Reporting | Allure *(planned)* |
-| Parallel / cross-browser | Selenium Grid on Docker *(planned)* |
+| Parallel / cross-browser | TestNG `parallel="methods"` + cross-browser suite (Chrome, Firefox, Edge); Selenium Grid on Docker *(planned)* |
 | CI | GitHub Actions *(planned)* |
 
 ## Project structure
@@ -29,7 +29,8 @@ src
 │   │              models/ – API response records (ApiProduct, ApiBrand, ApiUser, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
-│   ├── listeners/ TestListener – lifecycle logging + screenshot on failure
+│   ├── listeners/ TestListener – lifecycle logging + screenshot on failure;
+│   │              ParallelSuiteConfigurer – -Dparallel.mode / -Dthread.count override the suite XML
 │   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
@@ -44,7 +45,8 @@ src
     │   ├── data/  TestDataProviders – shared, JSON-backed TestNG data providers
     │   ├── hybrid/ Hybrid tests – arrange via API, act/verify in the UI (and the reverse)
     │   ├── ui/    UI test classes
-    │   └── unit/  Browser-free framework tests (test data validation, random data generator, retry policy + wiring);
+    │   └── unit/  Browser-free framework tests (test data validation, random data generator, retry policy + wiring,
+    │              per-thread driver isolation, parallel settings overrides);
     │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
@@ -53,13 +55,22 @@ src
         ├── testng.xml   full regression suite
         ├── smoke.xml    smoke suite
         ├── api.xml      API-only suite
+        ├── cross-browser.xml  smoke tests on Chrome, Firefox and Edge side by side
         └── log4j2.xml
 ```
 
 ## Design principles
 
 - **Page Object Model**: locators and actions live in page classes, assertions live in tests.
-- **Thread-safe drivers**: `ThreadLocal<WebDriver>` makes the suite ready for parallel runs.
+- **Parallel by default**: suites run with `parallel="methods"` on 4 threads. Each thread gets its own browser from the
+  `ThreadLocal<WebDriver>` in `DriverManager`, and per-test state (users to clean up, retry counters, random-data
+  generators) is thread-confined too, so tests never see each other's data. A unit test proves the isolation with
+  six concurrent fake drivers, and that a browser which crashes on `quit()` is still cleared from its pooled thread.
+  `ParallelSuiteConfigurer` (a TestNG `IAlterSuiteListener`) lets a run change this without editing XML:
+  `-Dparallel.mode=none` to debug serially, `-Dthread.count=8` on a bigger CI runner; invalid values stop the run
+  before any test starts. The millisecond-fast unit tests are pinned to `parallel="none"`.
+- **Cross-browser**: `cross-browser.xml` runs the same UI + hybrid smoke tests on Chrome, Firefox and Edge side by side
+  (`parallel="tests"`, one thread per browser), with the browser passed to `BaseTest` as a suite parameter.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -134,6 +145,13 @@ mvn clean test -Dtest.data.seed=8301477265093
 # Different browser, headless
 mvn clean test -Dbrowser=firefox -Dheadless=true
 
+# Cross-browser smoke run (Chrome, Firefox and Edge in parallel)
+mvn clean test -Dsuite=cross-browser -Dheadless=true
+
+# Run serially while debugging, or with more threads on a bigger machine
+mvn clean test -Dparallel.mode=none
+mvn clean test -Dthread.count=8
+
 # Include the positive login test (skipped when credentials are not supplied)
 mvn clean test -Dtest.user.email=you@example.com -Dtest.user.password=secret
 ```
@@ -158,6 +176,7 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Hybrid API + UI tests (API-created user logs in via UI, API profile update shown in UI, delete in one layer verified in the other)
 - [x] Retry analyzer + annotation-transformer listener (config-driven budget, `@NoRetry` opt-out, retried attempts visible in logs and reports)
 - [x] Randomised, seed-reproducible test data (Datafaker `TestDataFaker`, form-safe values, per-thread generators, unit-tested rules)
-- [ ] Parallel and cross-browser execution on Dockerized Selenium Grid
+- [x] Parallel execution (`parallel="methods"`, `-Dparallel.mode` / `-Dthread.count` overrides, driver isolation unit-tested) + cross-browser smoke suite
+- [ ] Dockerized Selenium Grid (docker-compose) + RemoteWebDriver support
 - [ ] Allure reporting with failure screenshots
 - [ ] GitHub Actions CI (on push + nightly)

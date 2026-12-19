@@ -1,0 +1,50 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Cross-browser smoke run: the same UI + hybrid smoke tests on Chrome, Firefox and Edge.
+  parallel="tests" runs the three browsers side by side (one thread each); tests within a browser run in order,
+  so a failure that shows up on one browser only is easy to tell apart from a general one.
+  Needs all three browsers installed (GitHub-hosted Ubuntu runners have them). Run with: mvn clean test -Dsuite=cross-browser
+-->
+<suite name="E-Commerce Cross-Browser Suite" verbose="1" parallel="tests" thread-count="3">
+    <listeners>
+        <listener class-name="com.pabaka.framework.listeners.TestListener"/>
+        <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
+        <listener class-name="com.pabaka.framework.listeners.ParallelSuiteConfigurer"/>
+    </listeners>
+    <test name="Smoke - Chrome">
+        <parameter name="browser" value="chrome"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.pabaka.tests.ui"/>
+            <package name="com.pabaka.tests.hybrid"/>
+        </packages>
+    </test>
+    <test name="Smoke - Firefox">
+        <parameter name="browser" value="firefox"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.pabaka.tests.ui"/>
+            <package name="com.pabaka.tests.hybrid"/>
+        </packages>
+    </test>
+    <test name="Smoke - Edge">
+        <parameter name="browser" value="edge"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="com.pabaka.tests.ui"/>
+            <package name="com.pabaka.tests.hybrid"/>
+        </packages>
+    </test>
+</suite>
