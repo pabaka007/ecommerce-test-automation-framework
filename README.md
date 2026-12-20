@@ -16,7 +16,8 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | Test data | JSON + Jackson (strict parsing into Java records), Datafaker (seeded random profiles) |
 | Logging | Log4j2 |
 | Reporting | Allure *(planned)* |
-| Parallel / cross-browser | TestNG `parallel="methods"` + cross-browser suite (Chrome, Firefox, Edge); Selenium Grid on Docker *(planned)* |
+| Parallel / cross-browser | TestNG `parallel="methods"` + cross-browser suite (Chrome, Firefox, Edge) |
+| Remote execution | Selenium Grid 4 on Docker (docker-compose hub + Chrome/Firefox/Edge nodes), `RemoteWebDriver` |
 | CI | GitHub Actions *(planned)* |
 
 ## Project structure
@@ -28,7 +29,8 @@ src
 │   │              AccountApiClient (create / verify login / update / get details / delete),
 │   │              models/ – API response records (ApiProduct, ApiBrand, ApiUser, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
-│   ├── driver/    DriverFactory, DriverManager (ThreadLocal), BrowserType
+│   ├── driver/    DriverFactory (local or Selenium Grid, shared browser options), DriverManager (ThreadLocal),
+│   │              BrowserType, GridUrl (validated grid.url: blank = local)
 │   ├── listeners/ TestListener – lifecycle logging + screenshot on failure;
 │   │              ParallelSuiteConfigurer – -Dparallel.mode / -Dthread.count override the suite XML
 │   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
@@ -46,7 +48,8 @@ src
     │   ├── hybrid/ Hybrid tests – arrange via API, act/verify in the UI (and the reverse)
     │   ├── ui/    UI test classes
     │   └── unit/  Browser-free framework tests (test data validation, random data generator, retry policy + wiring,
-    │              per-thread driver isolation, parallel settings overrides);
+    │              per-thread driver isolation, parallel settings overrides,
+    │              grid URL validation + browser options);
     │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
@@ -57,6 +60,7 @@ src
         ├── api.xml      API-only suite
         ├── cross-browser.xml  smoke tests on Chrome, Firefox and Edge side by side
         └── log4j2.xml
+docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 sessions each)
 ```
 
 ## Design principles
@@ -71,6 +75,14 @@ src
   before any test starts. The millisecond-fast unit tests are pinned to `parallel="none"`.
 - **Cross-browser**: `cross-browser.xml` runs the same UI + hybrid smoke tests on Chrome, Firefox and Edge side by side
   (`parallel="tests"`, one thread per browser), with the browser passed to `BaseTest` as a suite parameter.
+- **Local or Selenium Grid, one flag**: `-Dgrid.url=http://localhost:4444` sends every browser to the Selenium Grid
+  started by `docker-compose.yml` (hub + Chrome, Firefox and Edge nodes); leaving it blank starts browsers locally.
+  Tests and page objects don't change: `BaseTest` asks `DriverFactory` for a local driver or a `RemoteWebDriver`, and
+  both are built from the same `optionsFor(browser, headless)`, so a test behaves the same in both places. The grid
+  URL is validated before any session starts (`localhost:4444` without `http://` fails with the key name and an
+  example), and an unreachable grid fails with its address and how to start it instead of a raw Selenium trace.
+  Grid images are pinned to the Selenium version in `pom.xml`, and each node takes 4 sessions to match the suite's
+  thread count.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -124,7 +136,7 @@ src
 
 ## Running the tests
 
-Prerequisites: JDK 17+, Maven 3.9+, and Chrome, Firefox or Edge installed.
+Prerequisites: JDK 17+, Maven 3.9+, and Chrome, Firefox or Edge installed (or Docker, to run the browsers on Selenium Grid).
 
 ```bash
 # Full suite
@@ -152,6 +164,12 @@ mvn clean test -Dsuite=cross-browser -Dheadless=true
 mvn clean test -Dparallel.mode=none
 mvn clean test -Dthread.count=8
 
+# Run on the Selenium Grid in Docker instead of local browsers (Docker required, no browsers needed locally)
+docker compose up -d --wait
+mvn clean test -Dgrid.url=http://localhost:4444
+mvn clean test -Dsuite=cross-browser -Dgrid.url=http://localhost:4444
+docker compose down
+
 # Include the positive login test (skipped when credentials are not supplied)
 mvn clean test -Dtest.user.email=you@example.com -Dtest.user.password=secret
 ```
@@ -177,6 +195,6 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Retry analyzer + annotation-transformer listener (config-driven budget, `@NoRetry` opt-out, retried attempts visible in logs and reports)
 - [x] Randomised, seed-reproducible test data (Datafaker `TestDataFaker`, form-safe values, per-thread generators, unit-tested rules)
 - [x] Parallel execution (`parallel="methods"`, `-Dparallel.mode` / `-Dthread.count` overrides, driver isolation unit-tested) + cross-browser smoke suite
-- [ ] Dockerized Selenium Grid (docker-compose) + RemoteWebDriver support
+- [x] Dockerized Selenium Grid (docker-compose hub + Chrome/Firefox/Edge nodes) + RemoteWebDriver support (`-Dgrid.url`, validated, unit-tested)
 - [ ] Allure reporting with failure screenshots
 - [ ] GitHub Actions CI (on push + nightly)

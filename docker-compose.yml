@@ -1,0 +1,59 @@
+# Selenium Grid 4 (hub + Chrome, Firefox and Edge nodes) for running the UI suites in containers.
+#
+#   docker compose up -d --wait          # start the grid and wait until the hub reports it is ready
+#   mvn clean test -Dgrid.url=http://localhost:4444
+#   mvn clean test -Dsuite=cross-browser -Dgrid.url=http://localhost:4444
+#   docker compose down                  # stop and remove the containers
+#
+# Grid console: http://localhost:4444/ui
+# Watch a browser live (noVNC, password "secret"): Chrome http://localhost:7900, Firefox :7901, Edge :7902
+#
+# Each node accepts 4 sessions, matching thread-count="4" in the suite XML files.
+# Image versions are pinned to the Selenium version in pom.xml so client and grid speak the same protocol.
+# The Edge image is amd64-only; on Apple Silicon remove the edge service (Chrome and Firefox still work).
+
+x-node: &node
+  shm_size: "2gb"          # browsers crash with the 64 MB Docker default
+  depends_on:
+    - selenium-hub
+  environment:
+    SE_EVENT_BUS_HOST: selenium-hub
+    SE_EVENT_BUS_PUBLISH_PORT: "4442"
+    SE_EVENT_BUS_SUBSCRIBE_PORT: "4443"
+    SE_NODE_MAX_SESSIONS: "4"
+    SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+    SE_NODE_SESSION_TIMEOUT: "300"   # reclaim a session if a test run dies without quitting its browser
+
+services:
+  selenium-hub:
+    image: selenium/hub:4.27.0-20250101
+    container_name: selenium-hub
+    ports:
+      - "4442:4442"
+      - "4443:4443"
+      - "4444:4444"
+    healthcheck:
+      # Healthy once the hub reports the grid ready (at least one node registered).
+      test: ["CMD", "/opt/bin/check-grid.sh", "--host", "0.0.0.0", "--port", "4444"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 10s
+
+  chrome:
+    <<: *node
+    image: selenium/node-chrome:4.27.0-20250101
+    ports:
+      - "7900:7900"
+
+  firefox:
+    <<: *node
+    image: selenium/node-firefox:4.27.0-20250101
+    ports:
+      - "7901:7900"
+
+  edge:
+    <<: *node
+    image: selenium/node-edge:4.27.0-20250101
+    ports:
+      - "7902:7900"
