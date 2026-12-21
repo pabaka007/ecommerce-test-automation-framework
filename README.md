@@ -15,7 +15,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | API automation | REST Assured 5 (shared request/response specs, Jackson-mapped records) |
 | Test data | JSON + Jackson (strict parsing into Java records), Datafaker (seeded random profiles) |
 | Logging | Log4j2 |
-| Reporting | Allure *(planned)* |
+| Reporting | Allure 2 (TestNG adapter, failure screenshots + page source, REST Assured request/response attachments, environment widget) |
 | Parallel / cross-browser | TestNG `parallel="methods"` + cross-browser suite (Chrome, Firefox, Edge) |
 | Remote execution | Selenium Grid 4 on Docker (docker-compose hub + Chrome/Firefox/Edge nodes), `RemoteWebDriver` |
 | CI | GitHub Actions *(planned)* |
@@ -31,10 +31,12 @@ src
 │   ├── config/    ConfigReader – env-based config with -D overrides
 │   ├── driver/    DriverFactory (local or Selenium Grid, shared browser options), DriverManager (ThreadLocal),
 │   │              BrowserType, GridUrl (validated grid.url: blank = local)
-│   ├── listeners/ TestListener – lifecycle logging + screenshot on failure;
-│   │              ParallelSuiteConfigurer – -Dparallel.mode / -Dthread.count override the suite XML
+│   ├── listeners/ TestListener – lifecycle logging + failure evidence (screenshot, page source) for TestNG and Allure;
+│   │              ParallelSuiteConfigurer – -Dparallel.mode / -Dthread.count override the suite XML;
+│   │              AllureEnvironmentListener – writes the run's effective settings into the Allure results
 │   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
+│   ├── reporting/ AllureAttachments (failure screenshot, page URL + HTML), AllureEnvironment (report environment widget)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
 │                  TestDataFaker (seeded, form-safe random user profiles),
@@ -49,7 +51,7 @@ src
     │   ├── ui/    UI test classes
     │   └── unit/  Browser-free framework tests (test data validation, random data generator, retry policy + wiring,
     │              per-thread driver isolation, parallel settings overrides,
-    │              grid URL validation + browser options);
+    │              grid URL validation + browser options, Allure environment file);
     │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
@@ -83,6 +85,15 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   example), and an unreachable grid fails with its address and how to start it instead of a raw Selenium trace.
   Grid images are pinned to the Selenium version in `pom.xml`, and each node takes 4 sessions to match the suite's
   thread count.
+- **Allure reports that explain failures on their own**: the Allure TestNG adapter records every test, and a failed
+  UI test gets its screenshot, the page URL and the full page HTML attached, captured right after the test method and
+  before `@AfterMethod` closes the browser (the last moment the Allure test case is still open). Every API call is
+  attached as request + response through an `AllureRestAssured` filter in the shared request spec, so no test has to
+  remember to log. The report's Environment widget shows the run's effective settings (URLs, browser, headless, local
+  vs Grid, retry budget and the test data seed to replay it), written by a suite listener from the same config the
+  tests read; the file is unit-tested by reading it back the way Allure does. Retried attempts appear in the test's
+  *Retries* tab instead of disappearing, and the nested TestNG runs inside the retry unit tests are kept out of the
+  report. Results go to `target/allure-results`, so `mvn clean` never mixes two runs in one report.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -170,6 +181,10 @@ mvn clean test -Dgrid.url=http://localhost:4444
 mvn clean test -Dsuite=cross-browser -Dgrid.url=http://localhost:4444
 docker compose down
 
+# Allure report of the last run (results in target/allure-results)
+mvn allure:serve             # build the report and open it in the browser
+mvn allure:report            # or write it to target/site/allure-maven-plugin
+
 # Include the positive login test (skipped when credentials are not supplied)
 mvn clean test -Dtest.user.email=you@example.com -Dtest.user.password=secret
 ```
@@ -196,5 +211,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Randomised, seed-reproducible test data (Datafaker `TestDataFaker`, form-safe values, per-thread generators, unit-tested rules)
 - [x] Parallel execution (`parallel="methods"`, `-Dparallel.mode` / `-Dthread.count` overrides, driver isolation unit-tested) + cross-browser smoke suite
 - [x] Dockerized Selenium Grid (docker-compose hub + Chrome/Firefox/Edge nodes) + RemoteWebDriver support (`-Dgrid.url`, validated, unit-tested)
-- [ ] Allure reporting with failure screenshots
+- [x] Allure reporting (failure screenshot + page URL/HTML, API request/response attachments, environment widget, unit-tested)
 - [ ] GitHub Actions CI (on push + nightly)

@@ -1,5 +1,6 @@
 package com.pabaka.framework.listeners;
 
+import com.pabaka.framework.reporting.AllureAttachments;
 import com.pabaka.framework.utils.ScreenshotUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -12,14 +13,17 @@ import org.testng.Reporter;
 import org.testng.SkipException;
 
 /**
- * Logs the test lifecycle and takes a screenshot whenever a test fails.
+ * Logs the test lifecycle and collects evidence whenever a test fails: a screenshot (saved to
+ * {@code screenshots/}, linked in the TestNG report and attached to the Allure report) plus the page URL
+ * and HTML source as Allure attachments.
  * Attempts that {@code RetryAnalyzer} re-runs are logged as RETRIED instead of SKIP, and counted
  * separately in the summary, so flaky tests are easy to spot in the log.
  * <p>
  * The screenshot is taken in {@link #afterInvocation}, which TestNG calls right after the
  * test method and <b>before</b> any {@code @AfterMethod}. That matters because
  * {@code BaseTest.tearDown()} quits the browser in {@code @AfterMethod}; capturing in
- * {@code onTestFailure} instead could run after the driver is already gone.
+ * {@code onTestFailure} instead could run after the driver is already gone. It is also the last point
+ * where the Allure test case is still open: Allure's own listener closes it in {@code onTestFailure}.
  * <p>
  * Registered in the suite XML files under {@code <listeners>}.
  */
@@ -34,7 +38,9 @@ public class TestListener implements ITestListener, IInvokedMethodListener {
             ScreenshotUtil.capture(name).ifPresent(path -> {
                 result.setAttribute("screenshot", path.toAbsolutePath().toString());
                 Reporter.log("Screenshot: <a href='" + path.toUri() + "'>" + path.getFileName() + "</a>");
+                AllureAttachments.screenshot("Screenshot on failure", path);
             });
+            AllureAttachments.currentPage();
         }
     }
 

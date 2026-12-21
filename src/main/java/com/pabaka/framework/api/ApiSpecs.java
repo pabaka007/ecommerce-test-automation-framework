@@ -1,6 +1,7 @@
 package com.pabaka.framework.api;
 
 import com.pabaka.framework.config.ConfigReader;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.config.LogConfig;
@@ -30,6 +31,11 @@ import static org.hamcrest.Matchers.lessThan;
  *   <li>JSON is served as {@code text/html}, so that content type is registered with the
  *       JSON parser, otherwise body matchers would try to parse the payload as HTML.</li>
  * </ul>
+ * Every request and response is also attached to the Allure report of the test that sent it
+ * ({@link AllureRestAssured} filter), so an API failure can be diagnosed from the report alone.
+ * Only throwaway test data travels in these calls (random emails and passwords of accounts that are deleted
+ * after the test), so nothing sensitive ends up in the report.
+ * <p>
  * Specs are built once and only read afterwards, so they are safe to share across parallel tests.
  */
 public final class ApiSpecs {
@@ -37,6 +43,7 @@ public final class ApiSpecs {
     private static final RequestSpecification REQUEST = new RequestSpecBuilder()
             .setBaseUri(ConfigReader.get("api.base.url"))
             .setAccept(ContentType.JSON)
+            .addFilter(new AllureRestAssured())
             // Full request + response in the log only when an assertion fails: quiet green runs,
             // complete evidence for red ones.
             .setConfig(RestAssuredConfig.config()

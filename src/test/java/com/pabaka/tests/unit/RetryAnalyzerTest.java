@@ -5,6 +5,7 @@ import com.pabaka.framework.retry.NoRetry;
 import com.pabaka.framework.retry.RetryAnalyzer;
 import com.pabaka.framework.retry.RetryTransformer;
 import com.pabaka.tests.unit.fixtures.RetryFixtures;
+import io.qameta.allure.testng.AllureTestNg;
 import org.testng.Assert;
 import org.testng.ITestResult;
 import org.testng.SkipException;
@@ -118,6 +119,9 @@ public class RetryAnalyzerTest {
         TestListenerAdapter results = new TestListenerAdapter();
         TestNG testng = new TestNG(false); // no default reporters: this run is only for assertions
         testng.setVerbose(0);
+        // The Allure adapter registers itself through ServiceLoader; keep the deliberately failing
+        // fixture tests of this nested run out of the real Allure report.
+        testng.setListenersToSkipFromBeingWiredInViaServiceLoaders(AllureTestNg.class.getName());
         testng.setTestClasses(new Class<?>[] {testClass});
         testng.addListener(new RetryTransformer());
         testng.addListener(results);

@@ -20,6 +20,8 @@
         <jackson.version>2.18.2</jackson.version>
         <rest-assured.version>5.5.0</rest-assured.version>
         <datafaker.version>2.4.2</datafaker.version>
+        <allure.version>2.29.1</allure.version>
+        <allure.report.version>2.32.0</allure.report.version>
 
         <!-- Overridable from the command line, e.g. -Dsuite=smoke -->
         <suite>testng</suite>
@@ -69,6 +71,17 @@
             <artifactId>datafaker</artifactId>
             <version>${datafaker.version}</version>
         </dependency>
+        <!-- Allure: TestNG adapter (auto-registered through ServiceLoader) + REST Assured request/response attachments -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-testng</artifactId>
+            <version>${allure.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-rest-assured</artifactId>
+            <version>${allure.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -86,6 +99,20 @@
                     <suiteXmlFiles>
                         <suiteXmlFile>src/test/resources/${suite}.xml</suiteXmlFile>
                     </suiteXmlFiles>
+                    <systemPropertyVariables>
+                        <!-- Raw Allure results; 'mvn clean' removes them together with the rest of target/ -->
+                        <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <!-- mvn allure:serve  -> build the HTML report from target/allure-results and open it
+                 mvn allure:report -> write it to target/site/allure-maven-plugin -->
+            <plugin>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-maven</artifactId>
+                <version>2.15.2</version>
+                <configuration>
+                    <reportVersion>${allure.report.version}</reportVersion>
                 </configuration>
             </plugin>
         </plugins>

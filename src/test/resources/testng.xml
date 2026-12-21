@@ -6,6 +6,7 @@
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
         <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
         <listener class-name="com.pabaka.framework.listeners.ParallelSuiteConfigurer"/>
+        <listener class-name="com.pabaka.framework.listeners.AllureEnvironmentListener"/>
     </listeners>
     <!-- Pinned to serial: they finish in milliseconds, and RetryAnalyzerTest drives nested TestNG runs
          whose fixtures share static attempt counters. -->

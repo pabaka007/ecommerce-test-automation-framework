@@ -10,6 +10,7 @@
         <listener class-name="com.pabaka.framework.listeners.TestListener"/>
         <listener class-name="com.pabaka.framework.retry.RetryTransformer"/>
         <listener class-name="com.pabaka.framework.listeners.ParallelSuiteConfigurer"/>
+        <listener class-name="com.pabaka.framework.listeners.AllureEnvironmentListener"/>
     </listeners>
     <test name="Smoke - Chrome">
         <parameter name="browser" value="chrome"/>
