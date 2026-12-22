@@ -1,0 +1,108 @@
+name: Tests
+
+# Push / PR  -> smoke suite (fast feedback: unit + API + UI + hybrid smoke tests)
+# Nightly    -> full regression suite against the live site
+# Manual     -> any suite / browser / retry budget from the Actions tab ("Run workflow")
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  schedule:
+    - cron: '30 20 * * *'   # 20:30 UTC = 02:00 IST, when the shared demo site is quietest
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'TestNG suite (src/test/resources/<suite>.xml)'
+        type: choice
+        options: [smoke, testng, api, cross-browser]
+        default: smoke
+      browser:
+        description: 'Browser for tests without a suite-level browser parameter'
+        type: choice
+        options: [chrome, firefox, edge]
+        default: chrome
+      retry_max_count:
+        description: 'Retries per failed test (0 = off, useful when hunting a flaky test)'
+        type: choice
+        options: ['0', '1', '2']
+        default: '1'
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run it makes obsolete; the nightly run is never cancelled by a push.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  test:
+    name: ${{ github.event_name == 'schedule' && 'testng' || inputs.suite || 'smoke' }} suite (headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUITE: ${{ github.event_name == 'schedule' && 'testng' || inputs.suite || 'smoke' }}
+      BROWSER: ${{ inputs.browser || 'chrome' }}
+      RETRY_MAX_COUNT: ${{ inputs.retry_max_count || '1' }}
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # ubuntu-latest ships Chrome, Firefox and Edge; Selenium Manager resolves the matching drivers.
+      - name: Run ${{ env.SUITE }} suite
+        run: >
+          mvn -B -ntp clean test
+          -Dsuite="$SUITE"
+          -Dbrowser="$BROWSER"
+          -Dheadless=true
+          -Dretry.max.count="$RETRY_MAX_COUNT"
+
+      # Everything below runs even when tests fail: a red run is exactly when the evidence matters.
+      - name: Write test summary
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/test_summary.py target/surefire-reports/testng-results.xml >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate Allure report
+        if: ${{ !cancelled() && hashFiles('target/allure-results/**') != '' }}
+        run: mvn -B -ntp allure:report
+
+      - name: Upload Allure report
+        if: ${{ !cancelled() && hashFiles('target/allure-results/**') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-${{ env.SUITE }}-${{ github.run_number }}
+          path: target/site/allure-maven-plugin
+          retention-days: 14
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() && hashFiles('target/allure-results/**') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ env.SUITE }}-${{ github.run_number }}
+          path: target/allure-results
+          retention-days: 14
+
+      - name: Upload failure evidence and logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-evidence-${{ env.SUITE }}-${{ github.run_number }}
+          path: |
+            screenshots/
+            logs/
+            target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14

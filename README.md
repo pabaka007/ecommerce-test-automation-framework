@@ -1,5 +1,7 @@
 # E-Commerce Test Automation Framework
 
+[![Tests](https://github.com/pabaka007/ecommerce-test-automation-framework/actions/workflows/tests.yml/badge.svg)](https://github.com/pabaka007/ecommerce-test-automation-framework/actions/workflows/tests.yml)
+
 A hybrid **UI + API** test automation framework for an e-commerce application
 ([automationexercise.com](https://automationexercise.com)), built with **Java 17, Selenium 4, TestNG and REST Assured**.
 
@@ -18,7 +20,7 @@ A hybrid **UI + API** test automation framework for an e-commerce application
 | Reporting | Allure 2 (TestNG adapter, failure screenshots + page source, REST Assured request/response attachments, environment widget) |
 | Parallel / cross-browser | TestNG `parallel="methods"` + cross-browser suite (Chrome, Firefox, Edge) |
 | Remote execution | Selenium Grid 4 on Docker (docker-compose hub + Chrome/Firefox/Edge nodes), `RemoteWebDriver` |
-| CI | GitHub Actions *(planned)* |
+| CI | GitHub Actions (smoke on push/PR, nightly regression, manual runs; Allure report + failure evidence as artifacts) |
 
 ## Project structure
 
@@ -62,6 +64,8 @@ src
         ├── api.xml      API-only suite
         ├── cross-browser.xml  smoke tests on Chrome, Firefox and Edge side by side
         └── log4j2.xml
+.github/workflows/tests.yml   CI: headless smoke on push/PR, nightly full regression, manual suite/browser picker
+.github/scripts/test_summary.py  testng-results.xml -> Markdown summary on the Actions run page
 docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 sessions each)
 ```
 
@@ -143,6 +147,13 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   are never seeded, so a replay can't collide with accounts from the original run. Values are limited to characters
   the site displays unchanged, each thread gets its own generator, and "update profile" data is guaranteed to differ
   from the original in every field. Unit tests check 30 seeds against these rules in milliseconds.
+- **CI that explains its own failures**: GitHub Actions runs the headless smoke suite on every push and pull request
+  (fast feedback) and the full regression suite nightly at 02:00 IST, when the shared demo site is quietest. A manual
+  *Run workflow* button picks any suite, browser and retry budget. Every step after the tests runs even when they fail:
+  a small Python script turns `testng-results.xml` into a summary table on the run page (totals, each failed test with
+  its error, retried attempts as flaky candidates), the Allure report is built and uploaded as an artifact, and failed
+  runs also upload screenshots, logs and Surefire reports. A newer push cancels the run it makes obsolete, but never the
+  nightly run; the workflow token is read-only.
 - **Config over code**: environment, browser and timeouts come from properties and can be overridden with `-D` flags.
 
 ## Running the tests
@@ -189,6 +200,13 @@ mvn allure:report            # or write it to target/site/allure-maven-plugin
 mvn clean test -Dtest.user.email=you@example.com -Dtest.user.password=secret
 ```
 
+### In CI (GitHub Actions)
+
+`.github/workflows/tests.yml` runs on push / pull request to `main` (smoke suite), nightly (full regression) and on
+demand: **Actions → Tests → Run workflow**, then choose the suite, browser and retry count. Open a run to see the test
+summary; the Allure report is under **Artifacts** (download, unzip, then open it with the Allure CLI, `allure open <folder>`, since the report needs a web server rather
+than `file://`).
+
 Credentials are never committed; tests that need them read optional keys and are skipped when the keys are absent.
 
 ## Roadmap
@@ -212,4 +230,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Parallel execution (`parallel="methods"`, `-Dparallel.mode` / `-Dthread.count` overrides, driver isolation unit-tested) + cross-browser smoke suite
 - [x] Dockerized Selenium Grid (docker-compose hub + Chrome/Firefox/Edge nodes) + RemoteWebDriver support (`-Dgrid.url`, validated, unit-tested)
 - [x] Allure reporting (failure screenshot + page URL/HTML, API request/response attachments, environment widget, unit-tested)
-- [ ] GitHub Actions CI (on push + nightly)
+- [x] GitHub Actions CI (headless smoke on push/PR, nightly regression, manual suite picker, run summary, Allure + failure-evidence artifacts)
+- [ ] README polish (architecture diagram, more badges, report screenshots)
