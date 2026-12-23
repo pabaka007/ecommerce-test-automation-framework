@@ -1,11 +1,134 @@
 # E-Commerce Test Automation Framework
 
 [![Tests](https://github.com/pabaka007/ecommerce-test-automation-framework/actions/workflows/tests.yml/badge.svg)](https://github.com/pabaka007/ecommerce-test-automation-framework/actions/workflows/tests.yml)
+![Java 17](https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white)
+![Maven](https://img.shields.io/badge/build-Maven-C71A36?logo=apachemaven&logoColor=white)
+![Selenium 4](https://img.shields.io/badge/Selenium-4.27-43B02A?logo=selenium&logoColor=white)
+![TestNG](https://img.shields.io/badge/TestNG-7.10-FF7F00)
+![REST Assured](https://img.shields.io/badge/REST%20Assured-5.5-2E7D32)
+![Allure](https://img.shields.io/badge/report-Allure%202-6E3FF3)
+![Selenium Grid on Docker](https://img.shields.io/badge/Selenium%20Grid-Docker-2496ED?logo=docker&logoColor=white)
+[![Last commit](https://img.shields.io/github/last-commit/pabaka007/ecommerce-test-automation-framework)](https://github.com/pabaka007/ecommerce-test-automation-framework/commits/main)
 
 A hybrid **UI + API** test automation framework for an e-commerce application
 ([automationexercise.com](https://automationexercise.com)), built with **Java 17, Selenium 4, TestNG and REST Assured**.
+Page Object Model, thread-safe parallel browsers, local or Dockerized Selenium Grid execution, JSON-driven and
+seed-reproducible random test data, retries that stay visible, Allure reports with failure evidence, and a GitHub
+Actions pipeline.
 
-> 🚧 Under active development. See the [roadmap](#roadmap) for progress.
+**Contents:** [Architecture](#architecture) · [Test coverage](#test-coverage-at-a-glance) · [Tech stack](#tech-stack) ·
+[Project structure](#project-structure) · [Design principles](#design-principles) · [Running the tests](#running-the-tests) ·
+[Reports](#reports) · [Roadmap](#roadmap)
+
+## Architecture
+
+Tests only talk to page objects and API clients; they never touch `WebDriver`, URLs or JSON directly. The framework
+layer owns browsers, configuration and waits, so the same test runs on a local browser or on Selenium Grid, and in
+any order or thread.
+
+```mermaid
+flowchart TB
+    subgraph TESTS["Test layer · src/test/java/com/pabaka/tests"]
+        UI["ui/<br/>UI tests"]
+        API["api/<br/>API tests"]
+        HYB["hybrid/<br/>API + UI tests"]
+        UNIT["unit/<br/>browser-free framework tests"]
+        DATA[("testdata/*.json<br/>TestDataProviders")]
+    end
+
+    subgraph BASE["Base classes · tests/base"]
+        BT["BaseTest<br/>browser per test"]
+        BH["BaseHybridTest"]
+        BA["BaseAccountApiTest"]
+        FIX["ApiAccountFixture<br/>create + always delete users"]
+    end
+
+    subgraph FW["Framework layer · src/main/java/com/pabaka/framework"]
+        PAGES["pages/<br/>Page Objects + BasePage waits"]
+        CLIENTS["api/<br/>CatalogApiClient, AccountApiClient<br/>ApiSpecs request/response specs"]
+        DRV["driver/<br/>DriverFactory, DriverManager ThreadLocal"]
+        CFG["config/<br/>ConfigReader, qa.properties + -D overrides"]
+        UTL["utils/<br/>WaitUtils, JsonDataReader, TestDataFaker"]
+        LIS["listeners/ + retry/<br/>TestListener, RetryTransformer,<br/>ParallelSuiteConfigurer"]
+    end
+
+    subgraph RUN["Execution + reporting"]
+        LOCAL["Local Chrome / Firefox / Edge"]
+        GRID["Selenium Grid 4<br/>docker-compose"]
+        SITE(["automationexercise.com<br/>web UI + /api"])
+        ALLURE["Allure report<br/>screenshots, page HTML, API calls"]
+        CI["GitHub Actions<br/>smoke on push, nightly regression"]
+    end
+
+    UI --> BT
+    HYB --> BH
+    API --> BA
+    BH --> BT
+    BH --> FIX
+    BA --> FIX
+    DATA -.-> UI
+    DATA -.-> API
+
+    BT --> DRV
+    UI --> PAGES
+    HYB --> PAGES
+    FIX --> CLIENTS
+    API --> CLIENTS
+    UNIT -.-> FW
+
+    PAGES --> UTL
+    DRV --> CFG
+    CLIENTS --> CFG
+
+    DRV -->|"grid.url blank"| LOCAL
+    DRV -->|"-Dgrid.url=..."| GRID
+    LOCAL --> SITE
+    GRID --> SITE
+    CLIENTS -->|"REST Assured"| SITE
+
+    LIS --> ALLURE
+    CI -->|"mvn test -Dsuite=..."| TESTS
+    CI --> ALLURE
+```
+
+### A hybrid test, step by step
+
+Preconditions are created through the API (fast and reliable), the behaviour is checked in the browser, and clean-up
+runs whether the test passed or failed:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as HybridAccountTest
+    participant F as ApiAccountFixture
+    participant A as AccountApiClient
+    participant P as LoginPage / HomePage
+    participant S as automationexercise.com
+
+    T->>F: registerNewUser() — random Datafaker profile, unique email
+    F->>A: registerUser(user)
+    A->>S: POST /api/createAccount
+    S-->>A: responseCode 201
+    T->>P: loginAs(email, password) in the browser
+    P->>S: browser session via DriverManager
+    S-->>P: "Logged in as <name>"
+    T->>P: getLoggedInUsername() equals the API user's name
+    Note over T,F: @AfterMethod(alwaysRun = true)
+    F->>A: cleanUp() → deleteAccount(email, password)
+    A->>S: DELETE /api/deleteAccount
+```
+
+## Test coverage at a glance
+
+| Layer | Classes | `@Test` methods | What it covers |
+|---|---|---|---|
+| UI (`tests/ui`) | 7 | 23 | Home page, login, registration, product search, product details, cart, end-to-end checkout |
+| API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
+| Hybrid (`tests/hybrid`) | 1 | 4 | User created, renamed or deleted via the API, verified in the UI (and the reverse) |
+| Unit (`tests/unit`) | 7 | 41 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment |
+
+Several methods are data-driven (`@DataProvider` over JSON files), so the number of executed test cases is higher.
+UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`), and the suite XMLs select by group.
 
 ## Tech stack
 
@@ -209,6 +332,17 @@ than `file://`).
 
 Credentials are never committed; tests that need them read optional keys and are skipped when the keys are absent.
 
+## Reports
+
+| Report | Where | What it shows |
+|---|---|---|
+| Allure | `mvn allure:serve` locally; `allure-report-<suite>-<run>` artifact on every CI run | Every test with its result and duration, retries in a *Retries* tab, failed UI tests with screenshot + page URL + page HTML, every API call as request/response, an Environment widget with the run's settings and test data seed |
+| CI run summary | The GitHub Actions run page | Totals, each failed test with its error, retried attempts flagged as flaky candidates |
+| Failure evidence | `screenshots/`, `logs/` locally; `failure-evidence-<suite>-<run>` artifact when a CI run fails | PNG per failed UI test (linked in the TestNG report), Log4j2 log of the run |
+| TestNG / Surefire | `target/surefire-reports/` | Raw `testng-results.xml` (input for the CI summary) |
+
+> 📸 Report screenshots will be added here from a real nightly run (`docs/images/`), rather than mock-ups.
+
 ## Roadmap
 
 - [x] Project setup, config reader, driver factory, base classes
@@ -231,4 +365,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Dockerized Selenium Grid (docker-compose hub + Chrome/Firefox/Edge nodes) + RemoteWebDriver support (`-Dgrid.url`, validated, unit-tested)
 - [x] Allure reporting (failure screenshot + page URL/HTML, API request/response attachments, environment widget, unit-tested)
 - [x] GitHub Actions CI (headless smoke on push/PR, nightly regression, manual suite picker, run summary, Allure + failure-evidence artifacts)
-- [ ] README polish (architecture diagram, more badges, report screenshots)
+- [x] README polish (Mermaid architecture + hybrid-test sequence diagrams, badges, coverage table, reports guide)
+- [ ] Allure report screenshots from a real nightly CI run
