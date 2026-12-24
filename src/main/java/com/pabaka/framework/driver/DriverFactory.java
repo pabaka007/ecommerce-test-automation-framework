@@ -11,6 +11,7 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.LocalFileDetector;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
 import java.net.URL;
@@ -55,6 +56,10 @@ public final class DriverFactory {
         Capabilities options = optionsFor(browser, headless);
         try {
             RemoteWebDriver driver = new RemoteWebDriver(gridUrl, options);
+            // File uploads: sendKeys(path) on an <input type="file"> names a file on THIS machine, which the
+            // grid node can't see. The detector zips the file and uploads it to the node first, so upload
+            // tests work unchanged on the grid.
+            driver.setFileDetector(new LocalFileDetector());
             LOG.info("Started {} session {} on Selenium Grid {}", options.getBrowserName(), driver.getSessionId(), gridUrl);
             return driver;
         } catch (WebDriverException e) {

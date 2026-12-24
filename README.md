@@ -122,7 +122,7 @@ sequenceDiagram
 
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
-| UI (`tests/ui`) | 7 | 23 | Home page, login, registration, product search, product details, cart, end-to-end checkout |
+| UI (`tests/ui`) | 8 | 26 | Home page, login, registration, product search, product details, cart, end-to-end checkout, contact form (confirm dialog + file upload) |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
 | Hybrid (`tests/hybrid`) | 1 | 4 | User created, renamed or deleted via the API, verified in the UI (and the reverse) |
 | Unit (`tests/unit`) | 7 | 41 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment |
@@ -159,7 +159,7 @@ src
 │   ├── listeners/ TestListener – lifecycle logging + failure evidence (screenshot, page source) for TestNG and Allure;
 │   │              ParallelSuiteConfigurer – -Dparallel.mode / -Dthread.count override the suite XML;
 │   │              AllureEnvironmentListener – writes the run's effective settings into the Allure results
-│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard records)
+│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard, ContactMessage records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
 │   ├── reporting/ AllureAttachments (failure screenshot, page URL + HTML), AllureEnvironment (report environment widget)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
@@ -210,6 +210,8 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   both are built from the same `optionsFor(browser, headless)`, so a test behaves the same in both places. The grid
   URL is validated before any session starts (`localhost:4444` without `http://` fails with the key name and an
   example), and an unreachable grid fails with its address and how to start it instead of a raw Selenium trace.
+  File uploads work on the Grid too: every remote session gets a `LocalFileDetector`, which ships the local file to
+  the node before `sendKeys(path)` reaches the browser.
   Grid images are pinned to the Selenium version in `pom.xml`, and each node takes 4 sessions to match the suite's
   thread count.
 - **Allure reports that explain failures on their own**: the Allure TestNG adapter records every test, and a failed
@@ -221,6 +223,10 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   tests read; the file is unit-tested by reading it back the way Allure does. Retried attempts appear in the test's
   *Retries* tab instead of disappearing, and the nested TestNG runs inside the retry unit tests are kept out of the
   report. Results go to `target/allure-results`, so `mvn clean` never mixes two runs in one report.
+- **Native dialogs and file uploads**: the Contact Us page object closes the site's JavaScript `confirm()` itself
+  (`submitAndConfirm()` / `submitAndDismiss()`) and returns its text for the test to assert, so no test is ever left
+  blocked by an open dialog. Attachments are sent with `sendKeys(absolutePath)` to the file input (never by opening
+  the OS file picker), using a temp file the test creates and deletes, so no binary fixtures live in the repository.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -366,4 +372,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Allure reporting (failure screenshot + page URL/HTML, API request/response attachments, environment widget, unit-tested)
 - [x] GitHub Actions CI (headless smoke on push/PR, nightly regression, manual suite picker, run summary, Allure + failure-evidence artifacts)
 - [x] README polish (Mermaid architecture + hybrid-test sequence diagrams, badges, coverage table, reports guide)
+- [x] Contact Us form UI tests (JavaScript confirm accept/dismiss, file upload via `sendKeys`, Grid-ready `LocalFileDetector`)
 - [ ] Allure report screenshots from a real nightly CI run

@@ -7,6 +7,7 @@ public class HomePage extends BasePage {
     private final By logo = By.cssSelector("div.logo img");
     private final By signupLoginLink = By.cssSelector("a[href='/login']");
     private final By productsLink = By.cssSelector("a[href='/products']");
+    private final By contactUsLink = By.cssSelector("a[href='/contact_us']");
     private final By cartLink = By.cssSelector("ul.navbar-nav a[href='/view_cart']");
     private final By logoutLink = By.cssSelector("a[href='/logout']");
     private final By deleteAccountLink = By.cssSelector("a[href='/delete_account']");
@@ -29,6 +30,11 @@ public class HomePage extends BasePage {
     public CartPage goToCart() {
         click(cartLink);
         return new CartPage().waitUntilLoaded();
+    }
+
+    public ContactUsPage goToContactUs() {
+        click(contactUsLink);
+        return new ContactUsPage().waitUntilLoaded();
     }
 
     /**
