@@ -122,10 +122,10 @@ sequenceDiagram
 
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
-| UI (`tests/ui`) | 8 | 26 | Home page, login, registration, product search, product details, cart, end-to-end checkout, contact form (confirm dialog + file upload) |
+| UI (`tests/ui`) | 9 | 31 | Home page, login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, contact form (confirm dialog + file upload) |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
-| Hybrid (`tests/hybrid`) | 1 | 4 | User created, renamed or deleted via the API, verified in the UI (and the reverse) |
-| Unit (`tests/unit`) | 7 | 41 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment |
+| Hybrid (`tests/hybrid`) | 2 | 7 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API |
+| Unit (`tests/unit`) | 7 | 42 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment |
 
 Several methods are data-driven (`@DataProvider` over JSON files), so the number of executed test cases is higher.
 UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`), and the suite XMLs select by group.
@@ -159,8 +159,10 @@ src
 │   ├── listeners/ TestListener – lifecycle logging + failure evidence (screenshot, page source) for TestNG and Allure;
 │   │              ParallelSuiteConfigurer – -Dparallel.mode / -Dthread.count override the suite XML;
 │   │              AllureEnvironmentListener – writes the run's effective settings into the Allure results
-│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard, ContactMessage records)
-│   ├── pages/     Page Objects (BasePage with explicit-wait helpers)
+│   ├── models/    Test-data models (UserAccount, ProductSummary, ProductDetails, CartItem, AddressDetails, PaymentCard, ContactMessage,
+│   │              CategoryFilter, BrandEntry records)
+│   ├── pages/     Page Objects (BasePage with explicit-wait helpers, ProductListingPage shared by product grids,
+│   │              CatalogSidebar component for the Category / Brands sidebar)
 │   ├── reporting/ AllureAttachments (failure screenshot, page URL + HTML), AllureEnvironment (report environment widget)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
@@ -180,7 +182,7 @@ src
     │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
-        ├── testdata/        JSON test data (search terms, golden products)
+        ├── testdata/        JSON test data (search terms, golden products, sidebar categories and brands)
         ├── fixtures/json/   deliberately broken JSON for reader tests
         ├── testng.xml   full regression suite
         ├── smoke.xml    smoke suite
@@ -227,6 +229,13 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   (`submitAndConfirm()` / `submitAndDismiss()`) and returns its text for the test to assert, so no test is ever left
   blocked by an open dialog. Attachments are sent with `sendKeys(absolutePath)` to the file input (never by opening
   the OS file picker), using a temp file the test creates and deletes, so no binary fixtures live in the repository.
+- **Page components and API-backed UI oracles**: the Category / Brands sidebar appears on several pages, so it is
+  one `CatalogSidebar` component reached through `sidebar()` instead of locators copied into each page. The product
+  grid shared by All Products, category and brand listings lives in an abstract `ProductListingPage`; the filtered
+  listings are a sibling of `ProductsPage`, not a subclass, so a search method they cannot support does not exist on
+  them. The accordion waits for Bootstrap's `.in` class (animation finished) before clicking a sub-category, and
+  navigation waits for the old heading to go stale. `HybridCatalogTest` computes the expected listing and sidebar
+  counts from `GET /productsList` at run time, so the UI is checked against the API instead of a hard-coded list.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -373,4 +382,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] GitHub Actions CI (headless smoke on push/PR, nightly regression, manual suite picker, run summary, Allure + failure-evidence artifacts)
 - [x] README polish (Mermaid architecture + hybrid-test sequence diagrams, badges, coverage table, reports guide)
 - [x] Contact Us form UI tests (JavaScript confirm accept/dismiss, file upload via `sendKeys`, Grid-ready `LocalFileDetector`)
+- [x] Category / brand navigation (`CatalogSidebar` component, shared `ProductListingPage`, listings and sidebar counts verified against the catalogue API)
 - [ ] Allure report screenshots from a real nightly CI run

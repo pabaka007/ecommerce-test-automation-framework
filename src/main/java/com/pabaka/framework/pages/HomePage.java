@@ -32,6 +32,13 @@ public class HomePage extends BasePage {
         return new CartPage().waitUntilLoaded();
     }
 
+    /**
+     * The Category / Brands sidebar shown next to the "Features Items" grid.
+     */
+    public CatalogSidebar sidebar() {
+        return new CatalogSidebar();
+    }
+
     public ContactUsPage goToContactUs() {
         click(contactUsLink);
         return new ContactUsPage().waitUntilLoaded();

@@ -1,5 +1,6 @@
 package com.pabaka.tests.data;
 
+import com.pabaka.framework.models.CategoryFilter;
 import com.pabaka.framework.models.ProductDetails;
 import com.pabaka.framework.utils.JsonDataReader;
 import org.testng.annotations.DataProvider;
@@ -20,9 +21,13 @@ public final class TestDataProviders {
 
     public static final String SEARCH_TERMS = "searchTerms";
     public static final String GOLDEN_PRODUCTS = "goldenProducts";
+    public static final String CATEGORIES = "categories";
+    public static final String BRANDS = "brands";
 
     public static final String SEARCH_TERMS_FILE = "testdata/search-terms.json";
     public static final String GOLDEN_PRODUCTS_FILE = "testdata/golden-products.json";
+    public static final String CATEGORIES_FILE = "testdata/categories.json";
+    public static final String BRANDS_FILE = "testdata/brands.json";
 
     private TestDataProviders() {
     }
@@ -41,6 +46,22 @@ public final class TestDataProviders {
     @DataProvider(name = GOLDEN_PRODUCTS)
     public static Object[][] goldenProducts() {
         return toRows(JsonDataReader.readList(GOLDEN_PRODUCTS_FILE, ProductDetails.class));
+    }
+
+    /**
+     * Sidebar categories (e.g. Women &gt; Dress) whose listing must not be empty.
+     */
+    @DataProvider(name = CATEGORIES)
+    public static Object[][] categories() {
+        return toRows(JsonDataReader.readList(CATEGORIES_FILE, CategoryFilter.class));
+    }
+
+    /**
+     * Sidebar brands whose listing must not be empty. Names are written as the API returns them.
+     */
+    @DataProvider(name = BRANDS)
+    public static Object[][] brands() {
+        return toRows(JsonDataReader.readList(BRANDS_FILE, String.class));
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.pabaka.tests.unit;
 
+import com.pabaka.framework.models.CategoryFilter;
 import com.pabaka.framework.models.ProductDetails;
 import com.pabaka.framework.models.ProductSummary;
 import com.pabaka.framework.retry.NoRetry;
@@ -53,6 +54,29 @@ public class JsonDataReaderTest {
             Assert.assertTrue(normalised.add(term.trim().toLowerCase(Locale.ROOT)),
                     "Duplicate search term (search is case-insensitive): '" + term + "'");
         }
+    }
+
+    @Test(groups = {"unit"}, description = "Categories and brands files hold unique, non-blank sidebar entries")
+    public void catalogFilterFilesShouldBeValid() {
+        List<CategoryFilter> categories =
+                JsonDataReader.readList(TestDataProviders.CATEGORIES_FILE, CategoryFilter.class);
+        List<String> brands = JsonDataReader.readList(TestDataProviders.BRANDS_FILE, String.class);
+        Assert.assertFalse(categories.isEmpty(), "Categories file should not be empty");
+        Assert.assertFalse(brands.isEmpty(), "Brands file should not be empty");
+
+        SoftAssert soft = new SoftAssert();
+        Set<String> seenCategories = new HashSet<>();
+        for (CategoryFilter filter : categories) {
+            soft.assertFalse(filter.category().isBlank() || filter.subCategory().isBlank(),
+                    "Category and sub-category must not be blank: " + filter);
+            soft.assertTrue(seenCategories.add(filter.path().toLowerCase(Locale.ROOT)), "Duplicate category: " + filter);
+        }
+        Set<String> seenBrands = new HashSet<>();
+        for (String brand : brands) {
+            soft.assertFalse(brand.isBlank(), "Brand must not be blank: " + brands);
+            soft.assertTrue(seenBrands.add(brand.trim().toLowerCase(Locale.ROOT)), "Duplicate brand: '" + brand + "'");
+        }
+        soft.assertAll();
     }
 
     @Test(groups = {"unit"}, description = "Data providers expose one row per JSON entry")
