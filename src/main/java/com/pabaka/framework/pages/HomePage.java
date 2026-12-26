@@ -39,6 +39,13 @@ public class HomePage extends BasePage {
         return new CatalogSidebar();
     }
 
+    /**
+     * The newsletter "Subscription" box in the footer.
+     */
+    public SubscriptionFooter footer() {
+        return new SubscriptionFooter();
+    }
+
     public ContactUsPage goToContactUs() {
         click(contactUsLink);
         return new ContactUsPage().waitUntilLoaded();

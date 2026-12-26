@@ -115,6 +115,13 @@ public class CartPage extends BasePage {
     }
 
     /**
+     * The newsletter "Subscription" box in the footer (the same component as on every other page).
+     */
+    public SubscriptionFooter footer() {
+        return new SubscriptionFooter();
+    }
+
+    /**
      * Rows the user can see. Filtering on visibility keeps the page object correct whether the
      * delete script removes a row from the DOM or only hides it.
      */
