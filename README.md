@@ -122,7 +122,7 @@ sequenceDiagram
 
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
-| UI (`tests/ui`) | 10 | 34 | Home page, login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, contact form (confirm dialog + file upload), footer newsletter subscription |
+| UI (`tests/ui`) | 11 | 38 | Home page, login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
 | Hybrid (`tests/hybrid`) | 2 | 7 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API |
 | Unit (`tests/unit`) | 7 | 42 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment |
@@ -163,7 +163,8 @@ src
 │   │              CategoryFilter, BrandEntry records)
 │   ├── pages/     Page Objects (BasePage with explicit-wait helpers, ProductListingPage shared by product grids,
 │   │              CatalogSidebar component for the Category / Brands sidebar,
-│   │              SubscriptionFooter component for the site-wide newsletter box)
+│   │              SubscriptionFooter component for the site-wide newsletter box,
+│   │              RecommendedItemsCarousel component – pauses auto-rotation, waits out slide transitions)
 │   ├── reporting/ AllureAttachments (failure screenshot, page URL + HTML), AllureEnvironment (report environment widget)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
 │   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
@@ -385,4 +386,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Contact Us form UI tests (JavaScript confirm accept/dismiss, file upload via `sendKeys`, Grid-ready `LocalFileDetector`)
 - [x] Category / brand navigation (`CatalogSidebar` component, shared `ProductListingPage`, listings and sidebar counts verified against the catalogue API)
 - [x] Footer newsletter subscription (`SubscriptionFooter` component reused from home and cart pages, async success banner, browser email validation)
+- [x] Recommended items carousel (`RecommendedItemsCarousel` component: hover-to-pause, transition-aware waits, arrow navigation with wrap-around, add to cart from a hidden slide, prices checked against the catalogue API)
 - [ ] Allure report screenshots from a real nightly CI run

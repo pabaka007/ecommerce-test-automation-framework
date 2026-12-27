@@ -40,6 +40,13 @@ public class HomePage extends BasePage {
     }
 
     /**
+     * The "Recommended Items" carousel at the bottom of the home page.
+     */
+    public RecommendedItemsCarousel recommendedItems() {
+        return new RecommendedItemsCarousel();
+    }
+
+    /**
      * The newsletter "Subscription" box in the footer.
      */
     public SubscriptionFooter footer() {

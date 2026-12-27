@@ -6,12 +6,14 @@ import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Central place for explicit waits. Every wait is bound to the current thread's
@@ -92,6 +94,17 @@ public final class WaitUtils {
 
     public static Alert waitForAlert() {
         return newWait(defaultTimeout()).until(ExpectedConditions.alertIsPresent());
+    }
+
+    /**
+     * Waits for a custom condition that no {@link ExpectedConditions} factory covers, e.g. "the carousel
+     * has finished sliding". The condition is polled until it returns a non-null, non-false value, and
+     * {@code description} ends up in the timeout message, so a failure says what was being waited for.
+     */
+    public static <T> T waitUntil(Function<WebDriver, T> condition, String description) {
+        return newWait(defaultTimeout())
+                .withMessage("Timed out waiting for " + description)
+                .until(condition);
     }
 
     /**
