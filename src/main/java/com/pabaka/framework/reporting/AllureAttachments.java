@@ -1,5 +1,6 @@
 package com.pabaka.framework.reporting;
 
+import com.pabaka.framework.downloads.DownloadedFile;
 import com.pabaka.framework.driver.DriverManager;
 import io.qameta.allure.Allure;
 import org.apache.logging.log4j.LogManager;
@@ -54,6 +55,21 @@ public final class AllureAttachments {
         } catch (WebDriverException e) {
             LOG.warn("Could not read the current page for the Allure report: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Attaches a file the test downloaded (e.g. an order invoice), so the report shows what the server
+     * actually sent. Only the body is attached, never the request, so the browser's session cookie used
+     * to fetch it stays out of the report.
+     */
+    public static void downloadedFile(DownloadedFile file) {
+        String fileName = file.fileName().orElse("download");
+        int dot = fileName.lastIndexOf('.');
+        String extension = dot > 0 && dot < fileName.length() - 1 ? fileName.substring(dot + 1) : "bin";
+        String type = file.contentType().isBlank()
+                ? "application/octet-stream"
+                : file.contentType().split(";", 2)[0].trim();
+        attach("Downloaded file: " + fileName, type, extension, file.content());
     }
 
     private static void attach(String name, String type, String extension, String content) {

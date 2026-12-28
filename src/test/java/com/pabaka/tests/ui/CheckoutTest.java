@@ -1,6 +1,7 @@
 package com.pabaka.tests.ui;
 
 import com.pabaka.framework.config.ConfigReader;
+import com.pabaka.framework.downloads.DownloadedFile;
 import com.pabaka.framework.driver.DriverManager;
 import com.pabaka.framework.models.AddressDetails;
 import com.pabaka.framework.models.CartItem;
@@ -12,6 +13,7 @@ import com.pabaka.framework.pages.HomePage;
 import com.pabaka.framework.pages.LoginPage;
 import com.pabaka.framework.pages.OrderPlacedPage;
 import com.pabaka.framework.pages.ProductsPage;
+import com.pabaka.framework.reporting.AllureAttachments;
 import com.pabaka.framework.utils.PriceUtils;
 import com.pabaka.framework.utils.TestDataUtils;
 import com.pabaka.tests.base.BaseTest;
@@ -21,6 +23,7 @@ import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * UI tests for the checkout flow: cart -> checkout (address + order review) -> payment -> order placed.
@@ -136,5 +139,40 @@ public class CheckoutTest extends BaseTest {
 
         Assert.assertTrue(orderPlaced.clickContinue().waitUntilLoggedIn().isUserLoggedIn(),
                 "User should still be logged in after placing the order");
+    }
+
+    @Test(groups = {"regression"},
+            description = "After placing an order, the downloaded invoice is a text file for this user with the amount paid")
+    public void downloadedInvoiceShouldShowTheAmountPaid() {
+        HomePage home = registerNewUser();
+        UserAccount user = registeredUser.get();
+        ProductsPage productsPage = home.goToProducts();
+        CheckoutPage checkoutPage = productsPage.addToCart(productsPage.getProductNames().get(0))
+                .viewCart()
+                .proceedToCheckout();
+        int amountPaid = PriceUtils.parseAmount(checkoutPage.getTotalAmount());
+
+        OrderPlacedPage orderPlaced = checkoutPage
+                .enterComment("Automated test order - please ignore.")
+                .placeOrder()
+                .payAndConfirmOrder(TestDataUtils.testCard(user));
+        Assert.assertTrue(orderPlaced.getInvoiceUrl().endsWith("/" + amountPaid),
+                "Invoice link should carry the amount paid (" + amountPaid + "): " + orderPlaced.getInvoiceUrl());
+
+        DownloadedFile invoice = orderPlaced.downloadInvoice();
+        AllureAttachments.downloadedFile(invoice);
+        String text = invoice.text();
+
+        SoftAssert soft = new SoftAssert();
+        soft.assertEquals(invoice.statusCode(), 200, "HTTP status of " + invoice);
+        soft.assertTrue(invoice.isAttachment(),
+                "Invoice should be offered as a download, Content-Disposition was '" + invoice.contentDisposition() + "'");
+        soft.assertTrue(invoice.fileName().map(name -> name.toLowerCase().endsWith(".txt")).orElse(false),
+                "Invoice should be a .txt file: " + invoice);
+        soft.assertTrue(Pattern.compile("\\b" + amountPaid + "\\b").matcher(text).find(),
+                "Invoice should state the amount paid (" + amountPaid + "): " + text);
+        soft.assertTrue(text.toLowerCase().contains(user.firstName().toLowerCase()),
+                "Invoice should be addressed to " + user.firstName() + ": " + text);
+        soft.assertAll();
     }
 }

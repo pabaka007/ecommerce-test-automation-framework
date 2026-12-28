@@ -122,10 +122,10 @@ sequenceDiagram
 
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
-| UI (`tests/ui`) | 11 | 38 | Home page, login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
+| UI (`tests/ui`) | 11 | 39 | Home page, login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
 | Hybrid (`tests/hybrid`) | 2 | 7 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API |
-| Unit (`tests/unit`) | 7 | 42 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment |
+| Unit (`tests/unit`) | 8 | 47 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers |
 
 Several methods are data-driven (`@DataProvider` over JSON files), so the number of executed test cases is higher.
 UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`), and the suite XMLs select by group.
@@ -154,6 +154,8 @@ src
 │   │              AccountApiClient (create / verify login / update / get details / delete),
 │   │              models/ – API response records (ApiProduct, ApiBrand, ApiUser, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
+│   ├── downloads/ BrowserSessionDownloader (fetch a download with the browser's session), DownloadedFile,
+│   │              ContentDisposition (file name from the header, path parts stripped)
 │   ├── driver/    DriverFactory (local or Selenium Grid, shared browser options), DriverManager (ThreadLocal),
 │   │              BrowserType, GridUrl (validated grid.url: blank = local)
 │   ├── listeners/ TestListener – lifecycle logging + failure evidence (screenshot, page source) for TestNG and Allure;
@@ -180,7 +182,7 @@ src
     │   ├── ui/    UI test classes
     │   └── unit/  Browser-free framework tests (test data validation, random data generator, retry policy + wiring,
     │              per-thread driver isolation, parallel settings overrides,
-    │              grid URL validation + browser options, Allure environment file);
+    │              grid URL validation + browser options, Allure environment file, Content-Disposition parsing);
     │              unit/fixtures/ – deliberately failing tests run only inside a nested TestNG run
     └── resources
         ├── config/qa.properties
@@ -238,6 +240,14 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   them. The accordion waits for Bootstrap's `.in` class (animation finished) before clicking a sub-category, and
   navigation waits for the old heading to go stale. `HybridCatalogTest` computes the expected listing and sidebar
   counts from `GET /productsList` at run time, so the UI is checked against the API instead of a hard-coded list.
+- **File downloads without a downloads folder**: the order invoice is fetched by `BrowserSessionDownloader`, which
+  copies the logged-in browser's cookies and `User-Agent` into a REST Assured request for the link's URL. The server
+  sees the same user, and the test checks the file in memory: offered as an attachment, a `.txt` name, the amount
+  paid and the customer's name. Clicking the link would save the file on the machine running the browser, which on
+  Selenium Grid is a Docker node the test can't read, so this works identically locally and on the Grid, with no
+  download directory to configure, poll or clean. The file name comes from `ContentDisposition`, which handles plain,
+  quoted and RFC 5987 encoded headers and strips directory parts (`../../etc/passwd` becomes `passwd`); the invoice is
+  attached to the Allure report, without the session cookie.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -387,4 +397,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Category / brand navigation (`CatalogSidebar` component, shared `ProductListingPage`, listings and sidebar counts verified against the catalogue API)
 - [x] Footer newsletter subscription (`SubscriptionFooter` component reused from home and cart pages, async success banner, browser email validation)
 - [x] Recommended items carousel (`RecommendedItemsCarousel` component: hover-to-pause, transition-aware waits, arrow navigation with wrap-around, add to cart from a hidden slide, prices checked against the catalogue API)
+- [x] Download invoice after purchase (`BrowserSessionDownloader` reuses the browser session over HTTP, Grid-safe; `ContentDisposition` parser unit-tested)
 - [ ] Allure report screenshots from a real nightly CI run
