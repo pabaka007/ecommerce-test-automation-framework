@@ -1,7 +1,10 @@
 package com.pabaka.framework.pages;
 
+import com.pabaka.framework.utils.ViewportUtils;
+import com.pabaka.framework.utils.WaitUtils;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
 
 /**
  * The "Subscription" newsletter box in the site-wide footer: one email field and an arrow button.
@@ -33,6 +36,24 @@ public class SubscriptionFooter extends BasePage {
      */
     public String getHeading() {
         return getText(heading);
+    }
+
+    /**
+     * Scrolls the page down to the footer with the mouse wheel (Selenium 4 wheel actions, like a real
+     * user scrolling) and waits until its heading is inside the visible window.
+     */
+    public SubscriptionFooter scrollIntoView() {
+        WebElement headingElement = WaitUtils.waitForPresence(heading);
+        new Actions(driver).scrollToElement(headingElement).perform();
+        WaitUtils.waitUntil(d -> ViewportUtils.isInViewport(headingElement), "the footer to scroll into view");
+        return this;
+    }
+
+    /**
+     * Whether the footer heading is currently inside the visible window. Does not wait or scroll.
+     */
+    public boolean isInViewport() {
+        return driver.findElements(heading).stream().anyMatch(ViewportUtils::isInViewport);
     }
 
     /**

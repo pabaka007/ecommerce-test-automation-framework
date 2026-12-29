@@ -1,8 +1,14 @@
 package com.pabaka.framework.pages;
 
+import com.pabaka.framework.utils.ViewportUtils;
+import com.pabaka.framework.utils.WaitUtils;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.interactions.Actions;
 
 public class HomePage extends BasePage {
+
+    public static final String HERO_TEXT = "Full-Fledged practice website for Automation Engineers";
 
     private final By logo = By.cssSelector("div.logo img");
     private final By signupLoginLink = By.cssSelector("a[href='/login']");
@@ -12,6 +18,10 @@ public class HomePage extends BasePage {
     private final By logoutLink = By.cssSelector("a[href='/logout']");
     private final By deleteAccountLink = By.cssSelector("a[href='/delete_account']");
     private final By loggedInAsUsername = By.xpath("//a[contains(normalize-space(), 'Logged in as')]/b");
+    /** Heading of the slide currently shown in the hero carousel at the top of the page. */
+    private final By heroHeading = By.cssSelector("#slider-carousel .item.active h2");
+    /** Fixed "back to top" arrow injected by the site's jQuery scrollUp plugin once the page is scrolled down. */
+    private final By scrollUpArrow = By.id("scrollUp");
 
     public boolean isLoaded() {
         return isDisplayed(logo);
@@ -85,5 +95,64 @@ public class HomePage extends BasePage {
     public LoginPage logout() {
         click(logoutLink);
         return new LoginPage().waitUntilLoaded();
+    }
+
+    // ---------------------------------------------------------------- scrolling
+
+    /**
+     * Scrolls down to the footer at the bottom of the page.
+     */
+    public SubscriptionFooter scrollDownToFooter() {
+        return footer().scrollIntoView();
+    }
+
+    public String getHeroText() {
+        return getText(heroHeading);
+    }
+
+    /**
+     * Whether the hero banner at the top of the page is inside the visible window. Unlike
+     * {@code isDisplayed()}, this is {@code false} once the user has scrolled past it.
+     */
+    public boolean isHeroInViewport() {
+        return ViewportUtils.isInViewport(WaitUtils.waitForPresence(heroHeading));
+    }
+
+    /**
+     * Waits for the "back to top" arrow to fade in (the plugin shows it after a scroll event).
+     */
+    public boolean isScrollUpArrowShown() {
+        return isDisplayed(scrollUpArrow);
+    }
+
+    /**
+     * Waits for the "back to top" arrow to fade out (or never to have appeared).
+     */
+    public boolean isScrollUpArrowHidden() {
+        try {
+            return WaitUtils.waitForInvisible(scrollUpArrow);
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Clicks the "back to top" arrow and waits for its animated scroll to reach the top of the page.
+     */
+    public HomePage scrollUpWithArrow() {
+        click(scrollUpArrow);
+        WaitUtils.waitUntil(d -> ViewportUtils.isAtTop(), "the scroll-up arrow to bring the page back to the top");
+        return this;
+    }
+
+    /**
+     * Scrolls back to the top without the arrow, with the mouse wheel, and waits until the page is there.
+     * The wheel delta is the current offset plus a margin; the browser clamps it at the top.
+     */
+    public HomePage scrollUpWithMouseWheel() {
+        int delta = Math.toIntExact(ViewportUtils.getScrollY()) + 100;
+        new Actions(driver).scrollByAmount(0, -delta).perform();
+        WaitUtils.waitUntil(d -> ViewportUtils.isAtTop(), "the mouse wheel to bring the page back to the top");
+        return this;
     }
 }

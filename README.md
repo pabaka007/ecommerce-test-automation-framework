@@ -122,7 +122,7 @@ sequenceDiagram
 
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
-| UI (`tests/ui`) | 11 | 39 | Home page, login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
+| UI (`tests/ui`) | 12 | 42 | Home page, page scrolling (back-to-top arrow and mouse wheel), login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
 | Hybrid (`tests/hybrid`) | 2 | 7 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API |
 | Unit (`tests/unit`) | 8 | 47 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers |
@@ -169,7 +169,8 @@ src
 │   │              RecommendedItemsCarousel component – pauses auto-rotation, waits out slide transitions)
 │   ├── reporting/ AllureAttachments (failure screenshot, page URL + HTML), AllureEnvironment (report environment widget)
 │   ├── retry/     RetryAnalyzer (config-driven retry budget), RetryTransformer (applies it to every test), @NoRetry opt-out
-│   └── utils/     WaitUtils (explicit waits), ScreenshotUtil, TestDataUtils (unique test data), PriceUtils,
+│   └── utils/     WaitUtils (explicit waits), ViewportUtils (is it on screen? scroll position), ScreenshotUtil,
+│                  TestDataUtils (unique test data), PriceUtils,
 │                  TestDataFaker (seeded, form-safe random user profiles),
 │                  JsonDataReader (JSON test data -> records)
 └── test
@@ -248,6 +249,12 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   download directory to configure, poll or clean. The file name comes from `ContentDisposition`, which handles plain,
   quoted and RFC 5987 encoded headers and strips directory parts (`../../etc/passwd` becomes `passwd`); the invoice is
   attached to the Allure report, without the session cookie.
+- **Scroll checks that test the viewport, not the DOM**: `isDisplayed()` is still `true` for an element scrolled far
+  off-screen, so it cannot prove a scroll happened. `ViewportUtils` asks the browser for the element's
+  `getBoundingClientRect()` against the window size, and `ScrollTest` scrolls with Selenium 4 wheel actions
+  (`Actions.scrollToElement` / `scrollByAmount`) instead of `window.scrollTo`, so the page gets real scroll events,
+  which is what makes the site's back-to-top arrow appear. The arrow's animated scroll is awaited with
+  `WaitUtils.waitUntil(..., "page back at the top")`, never a sleep.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -398,4 +405,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Footer newsletter subscription (`SubscriptionFooter` component reused from home and cart pages, async success banner, browser email validation)
 - [x] Recommended items carousel (`RecommendedItemsCarousel` component: hover-to-pause, transition-aware waits, arrow navigation with wrap-around, add to cart from a hidden slide, prices checked against the catalogue API)
 - [x] Download invoice after purchase (`BrowserSessionDownloader` reuses the browser session over HTTP, Grid-safe; `ContentDisposition` parser unit-tested)
+- [x] Scroll up / down (`ViewportUtils` viewport + scroll-position checks, Selenium 4 wheel actions, back-to-top arrow shown/hidden, scroll up with and without the arrow)
 - [ ] Allure report screenshots from a real nightly CI run
