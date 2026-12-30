@@ -124,7 +124,7 @@ sequenceDiagram
 |---|---|---|---|
 | UI (`tests/ui`) | 12 | 42 | Home page, page scrolling (back-to-top arrow and mouse wheel), login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
-| Hybrid (`tests/hybrid`) | 2 | 7 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API |
+| Hybrid (`tests/hybrid`) | 3 | 9 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API; guest cart kept across login (search results, checkout login prompt) |
 | Unit (`tests/unit`) | 8 | 47 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers |
 
 Several methods are data-driven (`@DataProvider` over JSON files), so the number of executed test cases is higher.
@@ -406,4 +406,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Recommended items carousel (`RecommendedItemsCarousel` component: hover-to-pause, transition-aware waits, arrow navigation with wrap-around, add to cart from a hidden slide, prices checked against the catalogue API)
 - [x] Download invoice after purchase (`BrowserSessionDownloader` reuses the browser session over HTTP, Grid-safe; `ContentDisposition` parser unit-tested)
 - [x] Scroll up / down (`ViewportUtils` viewport + scroll-position checks, Selenium 4 wheel actions, back-to-top arrow shown/hidden, scroll up with and without the arrow)
+- [x] Cart kept across login (`HybridCartTest`: every search result added as a guest via `addAllToCart()` survives login; guest sent to log in by the checkout prompt checks out the same cart, quantity included)
 - [ ] Allure report screenshots from a real nightly CI run

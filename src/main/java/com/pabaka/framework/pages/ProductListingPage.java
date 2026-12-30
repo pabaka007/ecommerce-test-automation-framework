@@ -92,6 +92,24 @@ public abstract class ProductListingPage extends BasePage {
         return new AddedToCartModal().waitUntilDisplayed();
     }
 
+    /**
+     * Adds every product currently listed to the cart, one by one, closing the "Added!" pop-up
+     * after each so the next click is not intercepted by its overlay.
+     * <p>
+     * The listing is read once up front: adding to cart is an AJAX call that leaves the page in
+     * place, so the list stays valid for the whole loop. Products are matched by name, which is
+     * unique within a listing on this site.
+     *
+     * @return the products that were added, in listing order, for comparison with the cart
+     */
+    public List<ProductSummary> addAllToCart() {
+        List<ProductSummary> listed = getProducts();
+        for (ProductSummary product : listed) {
+            addToCart(product.name()).continueShopping();
+        }
+        return listed;
+    }
+
     private WebElement findWrapper(String productName) {
         return driver.findElements(productWrappers).stream()
                 .filter(wrapper -> wrapper.findElement(wrapperCardName).getText().trim().equals(productName))
