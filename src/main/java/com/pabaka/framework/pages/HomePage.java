@@ -14,6 +14,9 @@ public class HomePage extends BasePage {
     private final By signupLoginLink = By.cssSelector("a[href='/login']");
     private final By productsLink = By.cssSelector("a[href='/products']");
     private final By contactUsLink = By.cssSelector("a[href='/contact_us']");
+    private final By testCasesLink = By.cssSelector("ul.navbar-nav a[href='/test_cases']");
+    /** "Test Cases" button on the slide currently shown in the hero carousel. */
+    private final By heroTestCasesButton = By.cssSelector("#slider-carousel .item.active a.test_cases_list");
     private final By cartLink = By.cssSelector("ul.navbar-nav a[href='/view_cart']");
     private final By logoutLink = By.cssSelector("a[href='/logout']");
     private final By deleteAccountLink = By.cssSelector("a[href='/delete_account']");
@@ -61,6 +64,22 @@ public class HomePage extends BasePage {
      */
     public SubscriptionFooter footer() {
         return new SubscriptionFooter();
+    }
+
+    /**
+     * Opens the "Test Cases" page from the header navigation.
+     */
+    public TestCasesPage goToTestCases() {
+        click(testCasesLink);
+        return new TestCasesPage().waitUntilLoaded();
+    }
+
+    /**
+     * Opens the "Test Cases" page from the button on the hero carousel's current slide.
+     */
+    public TestCasesPage goToTestCasesFromHero() {
+        click(heroTestCasesButton);
+        return new TestCasesPage().waitUntilLoaded();
     }
 
     public ContactUsPage goToContactUs() {

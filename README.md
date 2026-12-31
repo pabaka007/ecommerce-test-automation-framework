@@ -122,10 +122,10 @@ sequenceDiagram
 
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
-| UI (`tests/ui`) | 12 | 42 | Home page, page scrolling (back-to-top arrow and mouse wheel), login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
+| UI (`tests/ui`) | 13 | 45 | Home page, Test Cases page (accordion), page scrolling (back-to-top arrow and mouse wheel), login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
 | API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
 | Hybrid (`tests/hybrid`) | 3 | 9 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API; guest cart kept across login (search results, checkout login prompt) |
-| Unit (`tests/unit`) | 8 | 47 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers |
+| Unit (`tests/unit`) | 9 | 52 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers, test case heading parser |
 
 Several methods are data-driven (`@DataProvider` over JSON files), so the number of executed test cases is higher.
 UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`), and the suite XMLs select by group.
@@ -255,6 +255,11 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   (`Actions.scrollToElement` / `scrollByAmount`) instead of `window.scrollTo`, so the page gets real scroll events,
   which is what makes the site's back-to-top arrow appear. The arrow's animated scroll is awaited with
   `WaitUtils.waitUntil(..., "page back at the top")`, never a sleep.
+- **Animated accordions read only at rest**: `TestCasesPage` treats a Bootstrap panel as open only when it has
+  `.in` and no `.collapsing` class, and as closed only once it is hidden and not animating, so steps are never read
+  from a half-open panel and a heading is never clicked mid-animation. Panels are found from each heading's
+  `href="#collapseN"` after matching the "Test Case N:" number, not guessed from N, and the heading text is parsed by
+  a unit-tested `TestCaseEntry.parse()` that skips anything that is not a scenario.
 - **Explicit waits only**: no `Thread.sleep`, which keeps tests stable and fast.
 - **Failure evidence**: a TestNG listener saves a screenshot to `screenshots/` the moment a test fails,
   before `@AfterMethod` closes the browser, and links it in the TestNG report.
@@ -407,4 +412,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Download invoice after purchase (`BrowserSessionDownloader` reuses the browser session over HTTP, Grid-safe; `ContentDisposition` parser unit-tested)
 - [x] Scroll up / down (`ViewportUtils` viewport + scroll-position checks, Selenium 4 wheel actions, back-to-top arrow shown/hidden, scroll up with and without the arrow)
 - [x] Cart kept across login (`HybridCartTest`: every search result added as a guest via `addAllToCart()` survives login; guest sent to log in by the checkout prompt checks out the same cart, quantity included)
+- [x] Test Cases page (`TestCasesPage` accordion: header and hero entry points, scenarios numbered 1..N with unique titles, expand to read steps and collapse, `TestCaseEntry` heading parser unit-tested)
 - [ ] Allure report screenshots from a real nightly CI run
