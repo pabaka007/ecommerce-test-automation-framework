@@ -123,9 +123,9 @@ sequenceDiagram
 | Layer | Classes | `@Test` methods | What it covers |
 |---|---|---|---|
 | UI (`tests/ui`) | 13 | 45 | Home page, Test Cases page (accordion), page scrolling (back-to-top arrow and mouse wheel), login, registration, product search, category / brand navigation, product details, cart, end-to-end checkout, invoice download, contact form (confirm dialog + file upload), footer newsletter subscription, recommended items carousel |
-| API (`tests/api`) | 4 | 23 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount |
+| API (`tests/api`) | 5 | 28 | productsList, brandsList, searchProduct, createAccount / verifyLogin / updateAccount / getUserDetailByEmail / deleteAccount, JSON Schema contracts for success and error responses |
 | Hybrid (`tests/hybrid`) | 3 | 9 | User created, renamed or deleted via the API, verified in the UI (and the reverse); category / brand listings and sidebar counts checked against the catalogue API; guest cart kept across login (search results, checkout login prompt) |
-| Unit (`tests/unit`) | 9 | 52 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers, test case heading parser |
+| Unit (`tests/unit`) | 10 | 55 | Framework itself: JSON test data, random data rules, retry policy, driver isolation, parallel overrides, Grid URL, Allure environment, download headers, test case heading parser, JSON schemas accept valid and reject breaking bodies |
 
 Several methods are data-driven (`@DataProvider` over JSON files), so the number of executed test cases is higher.
 UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`), and the suite XMLs select by group.
@@ -137,7 +137,7 @@ UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`)
 | Language / build | Java 17, Maven |
 | UI automation | Selenium 4 (Selenium Manager for drivers) |
 | Test runner | TestNG |
-| API automation | REST Assured 5 (shared request/response specs, Jackson-mapped records) |
+| API automation | REST Assured 5 (shared request/response specs, Jackson-mapped records, JSON Schema validation) |
 | Test data | JSON + Jackson (strict parsing into Java records), Datafaker (seeded random profiles) |
 | Logging | Log4j2 |
 | Reporting | Allure 2 (TestNG adapter, failure screenshots + page source, REST Assured request/response attachments, environment widget) |
@@ -150,7 +150,8 @@ UI, API and hybrid tests are tagged `smoke` or `regression` (unit tests: `unit`)
 ```
 src
 ├── main/java/com/pabaka/framework
-│   ├── api/       ApiSpecs (shared request/response specs), ApiEndpoints, CatalogApiClient (list + search),
+│   ├── api/       ApiSpecs (shared request/response specs), ApiSchemas (JSON Schema contracts), ApiEndpoints,
+│   │              CatalogApiClient (list + search),
 │   │              AccountApiClient (create / verify login / update / get details / delete),
 │   │              models/ – API response records (ApiProduct, ApiBrand, ApiUser, ...)
 │   ├── config/    ConfigReader – env-based config with -D overrides
@@ -286,6 +287,11 @@ docker-compose.yml   Selenium Grid 4: hub + Chrome, Firefox and Edge nodes (4 se
   `ResponseSpecification`s (status, `responseCode`, response-time budget), and logs request + response only when a check
   fails. The site always answers HTTP 200 with the real result in a `responseCode` field, and serves JSON as `text/html`;
   both quirks are handled once in `ApiSpecs`, so tests stay about behaviour.
+- **Contract tests with JSON Schema**: typed records ignore unknown fields and Jackson turns a missing one into `null`,
+  so a functional test can stay green while the response shape drifts. `ApiContractTest` validates each raw body
+  against a schema in `src/main/resources/schemas` (required fields, types, formats such as `Rs. 500`), for errors
+  too. The schemas are tolerant readers (extra fields allowed, so additive changes are not regressions), and
+  `ApiSchemasTest` proves offline that each one rejects the breaking changes it exists to catch.
 - **One source of truth across layers**: API tests check the same golden products (`golden-products.json`) as the UI
   product details tests, so the API and the product page are held to the same data.
 - **Self-cleaning API users**: account API tests create a unique user per test through `/createAccount` and delete it
@@ -413,4 +419,5 @@ Credentials are never committed; tests that need them read optional keys and are
 - [x] Scroll up / down (`ViewportUtils` viewport + scroll-position checks, Selenium 4 wheel actions, back-to-top arrow shown/hidden, scroll up with and without the arrow)
 - [x] Cart kept across login (`HybridCartTest`: every search result added as a guest via `addAllToCart()` survives login; guest sent to log in by the checkout prompt checks out the same cart, quantity included)
 - [x] Test Cases page (`TestCasesPage` accordion: header and hero entry points, scenarios numbered 1..N with unique titles, expand to read steps and collapse, `TestCaseEntry` heading parser unit-tested)
+- [x] API contract tests (`ApiSchemas` + JSON Schema files for product, brand, user detail and error bodies; tolerant-reader schemas unit-tested against valid and breaking payloads)
 - [ ] Allure report screenshots from a real nightly CI run

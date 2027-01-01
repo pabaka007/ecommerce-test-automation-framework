@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Code + message response",
+  "description": "Body the API sends when the outcome is a status rather than data: errors (400, 404, 405) and account results such as 'User created!'. responseCode must be an HTTP-like integer and the message a non-blank string.",
+  "type": "object",
+  "required": ["responseCode", "message"],
+  "properties": {
+    "responseCode": {"type": "integer", "minimum": 100, "maximum": 599},
+    "message": {"type": "string", "pattern": "\\S"}
+  }
+}

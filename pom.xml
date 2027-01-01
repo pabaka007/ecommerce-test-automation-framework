@@ -65,6 +65,12 @@
             <artifactId>rest-assured</artifactId>
             <version>${rest-assured.version}</version>
         </dependency>
+        <!-- JSON Schema contract checks for API responses (ApiSchemas); versioned with REST Assured -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${rest-assured.version}</version>
+        </dependency>
         <!-- Randomised, seed-reproducible test data (TestDataFaker) -->
         <dependency>
             <groupId>net.datafaker</groupId>

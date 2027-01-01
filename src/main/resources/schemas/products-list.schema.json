@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Product list response",
+  "description": "Body of GET /productsList and POST /searchProduct. Required fields and types are the contract; unknown fields are allowed, so an additive API change is not a failure. An empty list is valid (search with no matches).",
+  "type": "object",
+  "required": ["responseCode", "products"],
+  "properties": {
+    "responseCode": {"type": "integer", "enum": [200]},
+    "products": {
+      "type": "array",
+      "items": {"$ref": "#/definitions/product"}
+    }
+  },
+  "definitions": {
+    "nonBlankString": {"type": "string", "pattern": "\\S"},
+    "product": {
+      "type": "object",
+      "required": ["id", "name", "price", "brand", "category"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "name": {"$ref": "#/definitions/nonBlankString"},
+        "price": {
+          "description": "Same format PriceUtils parses, e.g. 'Rs. 500' or 'Rs. 1,200'",
+          "type": "string",
+          "pattern": "^Rs\\.\\s*[0-9][0-9,]*$"
+        },
+        "brand": {"$ref": "#/definitions/nonBlankString"},
+        "category": {
+          "type": "object",
+          "required": ["usertype", "category"],
+          "properties": {
+            "usertype": {
+              "type": "object",
+              "required": ["usertype"],
+              "properties": {
+                "usertype": {"$ref": "#/definitions/nonBlankString"}
+              }
+            },
+            "category": {"$ref": "#/definitions/nonBlankString"}
+          }
+        }
+      }
+    }
+  }
+}

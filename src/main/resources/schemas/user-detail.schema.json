@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "User detail response",
+  "description": "Body of GET /getUserDetailByEmail for a known email. Every profile field the signup form sends must come back, as a string (optional ones may be empty); the id is assigned by the server. Unknown fields are allowed.",
+  "type": "object",
+  "required": ["responseCode", "user"],
+  "properties": {
+    "responseCode": {"type": "integer", "enum": [200]},
+    "user": {
+      "type": "object",
+      "required": [
+        "id", "name", "email", "title",
+        "birth_day", "birth_month", "birth_year",
+        "first_name", "last_name", "company",
+        "address1", "address2", "country", "state", "city", "zipcode"
+      ],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "name": {"$ref": "#/definitions/nonBlankString"},
+        "email": {"type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$"},
+        "title": {"type": "string"},
+        "birth_day": {"type": "string"},
+        "birth_month": {"type": "string"},
+        "birth_year": {"type": "string"},
+        "first_name": {"type": "string"},
+        "last_name": {"type": "string"},
+        "company": {"type": "string"},
+        "address1": {"type": "string"},
+        "address2": {"type": "string"},
+        "country": {"type": "string"},
+        "state": {"type": "string"},
+        "city": {"type": "string"},
+        "zipcode": {"type": "string"}
+      }
+    }
+  },
+  "definitions": {
+    "nonBlankString": {"type": "string", "pattern": "\\S"}
+  }
+}
